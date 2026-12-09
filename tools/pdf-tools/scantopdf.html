@@ -2365,6 +2365,8 @@
     const CameraScanner = {
       stream: null,
       facingMode: 'environment',
+      currentDeviceId: null,
+      isSwitching: false,
       torchOn: false,
       autoCapture: false,
       timerSec: 0,
@@ -2383,7 +2385,34 @@
             : `${m.name} Mode: ${m.desc}`;
       },
 
-      async start() {
+async openStream(targetFacing, preferredDeviceId, resVal) {
+        const w = resVal === 2160 ? 3840 : resVal === 1080 ? 1920 : 1280;
+        const h = resVal;
+        const attempts = [];
+
+        if (preferredDeviceId) {
+          attempts.push({ audio: false, video: { deviceId: { exact: preferredDeviceId }, width: { ideal: w }, height: { ideal: h } } });
+          attempts.push({ audio: false, video: { deviceId: { exact: preferredDeviceId } } });
+        } else {
+          attempts.push({ audio: false, video: { facingMode: { exact: targetFacing }, width: { ideal: w }, height: { ideal: h } } });
+          attempts.push({ audio: false, video: { facingMode: { exact: targetFacing } } });
+          attempts.push({ audio: false, video: { facingMode: { ideal: targetFacing }, width: { ideal: w }, height: { ideal: h } } });
+          attempts.push({ audio: false, video: true });
+        }
+
+        let lastErr = null;
+        for (const constraints of attempts) {
+          try {
+            return await navigator.mediaDevices.getUserMedia(constraints);
+          } catch (err) {
+            lastErr = err;
+            if (err.name === 'NotAllowedError' || err.name === 'SecurityError') throw err;
+          }
+        }
+        throw lastErr || new Error('Unable to access camera');
+      },
+
+      async start(preferredDeviceId = null) {
         this.stop();
         const errBox = document.getElementById('camera-error-box');
         errBox.classList.add('hidden');
@@ -2394,24 +2423,24 @@
         }
 
         const resVal = parseInt(document.getElementById('camera-res-select').value, 10) || 1080;
-        const constraints = {
-          audio: false,
-          video: {
-            facingMode: { ideal: this.facingMode },
-            width: { ideal: resVal === 2160 ? 3840 : resVal === 1080 ? 1920 : 1280 },
-            height: { ideal: resVal }
-          }
-        };
 
         try {
-          this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+          this.stream = await this.openStream(this.facingMode, preferredDeviceId, resVal);
           const video = document.getElementById('camera-video');
           video.srcObject = this.stream;
-          await video.play();
-          document.getElementById('scanner-status-pill').textContent = 'Live • ' + (this.facingMode === 'environment' ? 'Rear' : 'Front');
+          try { await video.play(); } catch {}
+
+          const track = this.stream.getVideoTracks()[0];
+          const settings = track.getSettings ? track.getSettings() : {};
+          this.currentDeviceId = settings.deviceId || preferredDeviceId || null;
+          if (settings.facingMode === 'environment' || settings.facingMode === 'user') {
+            this.facingMode = settings.facingMode;
+          }
+
+          document.getElementById('scanner-status-pill').textContent =
+            'Live • ' + (this.facingMode === 'environment' ? 'Rear' : 'Front');
 
           // Check zoom capability
-          const track = this.stream.getVideoTracks()[0];
           const caps = track.getCapabilities ? track.getCapabilities() : {};
           const zoomWrap = document.getElementById('camera-zoom-wrap');
           if (caps.zoom) {
@@ -2430,18 +2459,67 @@
       },
 
       stop() {
-        if (this.rafId) cancelAnimationFrame(this.rafId);
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
         if (this.stream) {
           this.stream.getTracks().forEach(t => t.stop());
           this.stream = null;
         }
+        const video = document.getElementById('camera-video');
+        if (video) {
+          video.pause();
+          video.srcObject = null;
+        }
+        this.torchOn = false;
+        const torchBtn = document.getElementById('btn-torch');
+        if (torchBtn) torchBtn.style.background = '';
       },
 
-      restart() { this.start(); },
+      restart() { this.start(this.currentDeviceId); },
 
-      switchCamera() {
-        this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
-        this.start();
+      async switchCamera() {
+        if (this.isSwitching) return;
+        this.isSwitching = true;
+
+        try {
+          const prevDeviceId = this.currentDeviceId;
+          const targetFacing = this.facingMode === 'environment' ? 'user' : 'environment';
+
+          this.stop();
+          await new Promise(r => setTimeout(r, 150));
+
+          const devices = navigator.mediaDevices?.enumerateDevices
+            ? (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput')
+            : [];
+
+          if (devices.length === 1) {
+            Utils.toast('Only one camera found on this device', 'warning');
+            await this.start(devices[0].deviceId);
+            return;
+          }
+
+          this.facingMode = targetFacing;
+          await this.start();
+
+          if (this.stream && prevDeviceId && this.currentDeviceId === prevDeviceId && devices.length > 1) {
+            const pattern = targetFacing === 'environment' ? /back|rear|environment/i : /front|user|facetime/i;
+            let nextCam = devices.find(d => d.deviceId !== prevDeviceId && pattern.test(d.label));
+            if (!nextCam) {
+              const curIdx = devices.findIndex(d => d.deviceId === prevDeviceId);
+              nextCam = devices[(curIdx + 1) % devices.length];
+            }
+            if (nextCam) {
+              this.stop();
+              await new Promise(r => setTimeout(r, 150));
+              this.facingMode = targetFacing;
+              await this.start(nextCam.deviceId);
+            }
+          }
+        } finally {
+          this.isSwitching = false;
+        }
       },
 
       showError(title, msg) {
