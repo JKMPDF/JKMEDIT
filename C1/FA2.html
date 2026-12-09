@@ -17,7 +17,7 @@
       --primary-dark: #1e3a8a;
       --primary-light: #eff6ff;
       --primary-border: #bfdbfe;
-      --bg: #f8fafc;
+      --bg: #f6f8fb;
       --surface: #ffffff;
       --surface-alt: #f1f5f9;
       --border: #e2e8f0;
@@ -25,23 +25,23 @@
       --text: #0f172a;
       --text-secondary: #475569;
       --text-muted: #64748b;
-      --success: #15803d;
-      --success-bg: #f0fdf4;
-      --warning: #b45309;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
       --warning-bg: #fffbeb;
-      --danger: #b91c1c;
+      --danger: #dc2626;
       --danger-bg: #fef2f2;
-      --info: #0369a1;
+      --info: #0284c7;
       --info-bg: #f0f9ff;
-      --sidebar-w: 252px;
-      --header-h: 58px;
-      --bottom-nav-h: 62px;
-      --radius: 8px;
-      --radius-sm: 6px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
-      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
-      --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --sidebar-w: 260px;
+      --header-h: 62px;
+      --bottom-nav-h: 66px;
+      --radius: 10px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.14);
+      --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     [data-theme="dark"] {
@@ -213,11 +213,36 @@
     /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      padding: 8px 14px; border-radius: var(--radius-sm);
-      font-size: 13px; font-weight: 600; cursor: pointer;
+      min-height: 40px; padding: 8px 15px; border-radius: var(--radius-sm);
+      font-size: 13.5px; font-weight: 600; cursor: pointer;
       border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
-      transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+      transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, opacity 0.14s;
       text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); border-color: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #ffffff; border-color: var(--danger); }
+    .btn-danger:hover:not(:disabled) { opacity: 0.9; }
+    .btn-success { background: var(--success); color: #ffffff; border-color: var(--success); }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-alt); color: var(--text); }
+    .btn-sm { min-height: 32px; padding: 5px 10px; font-size: 12.5px; }
+    .btn-lg { min-height: 44px; padding: 11px 20px; font-size: 14px; }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* Forms */
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .req { color: var(--danger); margin-left: 2px; }
+    input[type="text"], input[type="number"], input[type="date"], input[type="email"],
+    input[type="tel"], input[type="url"], input[type="search"], select, textarea {
+      width: 100%; min-height: 42px; padding: 9px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+      font-family: inherit; font-size: 14px; outline: none;
+      transition: border-color 0.14s, box-shadow 0.14s;
     }
     .btn:hover:not(:disabled) { background: var(--surface-alt); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -258,11 +283,33 @@
 
     /* Tables */
     .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
     th, td {
-      padding: 10px 12px; text-align: left;
+      padding: 12px 14px; text-align: left;
       border-bottom: 1px solid var(--border);
       white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis;
+    }
+    table.compact th, table.compact td { padding: 7px 10px; font-size: 12.5px; }
+    .topbar-search {
+      width: 240px; min-height: 36px !important; padding: 6px 12px !important;
+      font-size: 13px !important; background: var(--surface-alt) !important;
+      border-color: var(--border) !important;
+    }
+    .sticky-form-actions {
+      position: sticky; bottom: 0; z-index: 20;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 14px 18px; margin: 16px -18px -18px;
+      border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius);
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    }
+    .qr-banner {
+      background: var(--success-bg); border: 1px solid #a7f3d0; color: var(--success);
+      border-radius: var(--radius-sm); padding: 12px 15px; margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 500;
+    }
+    .mobile-scan-fab {
+      background: var(--primary); color: #ffffff !important;
+      border-radius: 14px; margin: 6px 4px; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.32);
     }
     th {
       background: var(--surface-alt); color: var(--text-secondary);
@@ -449,6 +496,8 @@
       .main-wrap { margin-left: 0; padding-bottom: var(--bottom-nav-h); }
       .menu-toggle { display: inline-flex; }
       .mobile-bottom-nav { display: grid; }
+      .topbar-search { display: none; }
+      .sticky-form-actions { bottom: var(--bottom-nav-h); }
       .content-area { padding: 14px; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .toast-container { bottom: calc(var(--bottom-nav-h) + 12px); right: 12px; left: 12px; max-width: none; }
@@ -567,6 +616,7 @@
           <h1 id="topbar-title" class="page-title">Dashboard</h1>
         </div>
         <div class="topbar-right">
+          <input type="search" id="topbar-global-search" class="topbar-search" placeholder="Quick search assets... (/)" aria-label="Global Asset Search" />
           <button class="btn btn-primary btn-sm" id="topbar-scan-btn" title="Scan QR Code (Alt+S)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
             <span>Scan QR</span>
@@ -589,21 +639,21 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         <span>Dashboard</span>
       </button>
-      <button class="mobile-nav-btn" data-view="scanner">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
-        <span>Scan QR</span>
-      </button>
-      <button class="mobile-nav-btn" data-view="add-asset">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span>Add Asset</span>
-      </button>
       <button class="mobile-nav-btn" data-view="register">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
         <span>Register</span>
       </button>
+      <button class="mobile-nav-btn mobile-scan-fab" data-view="scanner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+        <span>Scan QR</span>
+      </button>
+      <button class="mobile-nav-btn" data-view="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Reports</span>
+      </button>
       <button class="mobile-nav-btn" id="mobile-menu-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        <span>Menu</span>
+        <span>More</span>
       </button>
     </nav>
   </div>
@@ -830,6 +880,9 @@
         autoIdCounter: 1,
         qrLabelSize: 140,
         qrShowName: true,
+        autoFillNameFromQR: true,
+        scanFeedbackSound: true,
+        tableDensity: 'comfortable',
         lastBackupAt: ''
       };
 
@@ -924,8 +977,8 @@
         // UI transient state
         editAssetId: null,
         prefillQrId: '',
-        register: {
-          search: '',
+        scannedFromQr: false,
+        lastIdentifiedAssetId: null,
           sortKey: 'createdAt',
           sortDir: 'desc',
           filters: [], // [{ colId, op, value }]
@@ -976,13 +1029,13 @@
           this.settings[key] = value;
           await DB.put('settings', { key, value });
         },
-
-        async logActivity({ assetId = '', qrId = '', type, prevValue = '', newValue = '', description = '' }) {
+        async logActivity({ assetId = '', qrId = '', assetName = '', type, prevValue = '', newValue = '', description = '' }) {
           const now = new Date();
           const entry = {
             id: Utils.uid('act'),
             assetId,
             qrId,
+            assetName,
             type,
             prevValue: typeof prevValue === 'object' ? JSON.stringify(prevValue) : String(prevValue ?? ''),
             newValue: typeof newValue === 'object' ? JSON.stringify(newValue) : String(newValue ?? ''),
@@ -1523,10 +1576,16 @@
          ------------------------------------------------------------------------ */
       const Assets = {
         getDisplayName(asset) {
-          const nameCol = State.columns.find(c => /asset.?name|^name$/i.test(c.name));
-          if (nameCol && asset.data?.[nameCol.id]) return asset.data[nameCol.id];
+          if (asset?.name && String(asset.name).trim() !== '') return String(asset.name).trim();
+          const nameCol = State.columns.find(c => /asset.?name|^name$/i.test(c.name) || c.id === 'asset_name');
+          if (nameCol && asset.data?.[nameCol.id]) return String(asset.data[nameCol.id]).trim();
+          if (asset?.qrId) return asset.qrId;
           const firstVal = Object.values(asset.data || {}).find(v => v && String(v).trim() !== '');
-          return firstVal || asset.qrId || asset.id;
+          return firstVal || asset.id;
+        },
+
+        getNameColumn() {
+          return State.columns.find(c => !c.archived && (c.id === 'asset_name' || /^asset.?name$/i.test(c.name)));
         },
 
         generateUniqueQR() {
@@ -1543,7 +1602,8 @@
         renderFormView() {
           const isEdit = !!State.editAssetId;
           const asset = isEdit ? State.assets.find(a => a.id === State.editAssetId) : null;
-          const activeCols = Columns.active();
+          const nameCol = this.getNameColumn();
+          const activeCols = Columns.active().filter(c => !nameCol || c.id !== nameCol.id);
           const canEdit = Auth.canEditAssets();
 
           if (!canEdit) {
@@ -1552,6 +1612,10 @@
           }
 
           const qrVal = isEdit ? (asset?.qrId || '') : (State.prefillQrId || '');
+          const autoFillName = !isEdit && State.scannedFromQr && State.settings.autoFillNameFromQR !== false;
+          const initialName = isEdit
+            ? this.getDisplayName(asset)
+            : (autoFillName ? qrVal : '');
           const tempAttachments = isEdit ? [...(asset?.attachments || [])] : [];
           let tempPhoto = isEdit ? (asset?.photo || '') : '';
 
@@ -1627,9 +1691,20 @@
                 <button class="btn btn-sm" id="btn-back-register">Back to Register</button>
               </div>
               <div class="card-body">
+                ${autoFillName && qrVal ? `
+                  <div class="qr-banner">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <span>Scanned QR recognized as Asset Name: <strong>"${Utils.esc(qrVal)}"</strong> (editable below if needed)</span>
+                  </div>
+                ` : ''}
                 <form id="asset-form" novalidate>
-                  <!-- System Identification Section -->
-                  <div class="form-grid mb-3" style="padding-bottom:14px;border-bottom:1px solid var(--border)">
+                  <!-- Core Identification Section -->
+                  <div class="form-grid mb-3" style="padding-bottom:16px;border-bottom:1px solid var(--border)">
+                    <div class="form-group">
+                      <label>Asset Name <span class="req">*</span></label>
+                      <input type="text" id="af-name" value="${Utils.esc(initialName)}" required placeholder="Enter Asset Name (auto-filled from QR scan)" />
+                      <div class="field-error" id="err-name"></div>
+                    </div>
                     <div class="form-group">
                       <label>QR Code ID (Unique Identifier)</label>
                       <div class="input-row">
@@ -1688,9 +1763,9 @@
                       <div id="af-attach-list" class="mt-2 text-sm text-muted"></div>
                     </div>
                   </div>
-
-                  <div class="flex gap-2 flex-wrap mt-4" style="padding-top:14px;border-top:1px solid var(--border)">
+                  <div class="sticky-form-actions">
                     <button type="submit" class="btn btn-primary btn-lg" data-mode="save">${isEdit ? 'Update Asset' : 'Save Asset'}</button>
+                    ${!isEdit ? `<button type="button" class="btn btn-lg" id="btn-save-scan">Save &amp; Scan Next</button>` : ''}
                     ${!isEdit ? `<button type="button" class="btn btn-lg" id="btn-save-another">Save &amp; Add Another</button>` : ''}
                     <button type="button" class="btn btn-lg" id="btn-save-draft">Save as Draft</button>
                     <button type="button" class="btn btn-ghost btn-lg" id="btn-cancel-form">Cancel</button>
@@ -1756,9 +1831,18 @@
 
           const collectAndSave = async (mode) => {
             const isDraft = mode === 'draft';
+            const assetName = document.getElementById('af-name').value.trim();
             const qrId = document.getElementById('af-qrid').value.trim();
+            const errName = document.getElementById('err-name');
             const errQr = document.getElementById('err-qrid');
+            errName.textContent = '';
             errQr.textContent = '';
+
+            let valid = true;
+            if (!isDraft && !assetName) {
+              errName.textContent = 'Asset Name is required.';
+              valid = false;
+            }
 
             // Unique QR check
             if (qrId) {
@@ -1771,7 +1855,7 @@
             }
 
             const data = isEdit ? { ...(asset.data || {}) } : {};
-            let valid = true;
+            if (nameCol) data[nameCol.id] = assetName;
 
             activeCols.forEach(col => {
               const errEl = el.querySelector(`[data-err="${col.id}"]`);
@@ -1816,9 +1900,10 @@
             const op = State.activeOperator.name;
 
             if (isEdit) {
-              const prevSnap = { qrId: asset.qrId, status: asset.status, data: { ...asset.data } };
+              const prevSnap = { name: asset.name, qrId: asset.qrId, status: asset.status, data: { ...asset.data } };
               const updated = {
                 ...asset,
+                name: assetName,
                 qrId,
                 status: isDraft ? 'Draft' : document.getElementById('af-status').value,
                 data,
@@ -1833,6 +1918,7 @@
               await State.logActivity({
                 assetId: updated.id,
                 qrId: updated.qrId,
+                assetName: updated.name,
                 type: 'Existing asset updated',
                 prevValue: prevSnap.data,
                 newValue: updated.data,
@@ -1840,10 +1926,12 @@
               });
               UI.toast('Asset record updated successfully.', 'success');
               State.editAssetId = null;
+              State.scannedFromQr = false;
               App.navigate('register');
             } else {
               const newAsset = {
                 id: Utils.uid('ast'),
+                name: assetName || qrId || 'Unnamed Asset',
                 qrId,
                 status: isDraft ? 'Draft' : document.getElementById('af-status').value,
                 data,
@@ -1863,6 +1951,7 @@
               await State.logActivity({
                 assetId: newAsset.id,
                 qrId: newAsset.qrId,
+                assetName: newAsset.name,
                 type: 'New asset registered',
                 newValue: newAsset.data,
                 description: `Registered new asset "${this.getDisplayName(newAsset)}"${isDraft ? ' (Draft)' : ''}.`
@@ -1870,7 +1959,10 @@
               UI.applyBrandingAndTheme();
               UI.toast(isDraft ? 'Asset saved as Draft.' : 'New asset registered successfully.', 'success');
               State.prefillQrId = '';
-              if (mode === 'another') {
+              State.scannedFromQr = false;
+              if (mode === 'scan') {
+                App.navigate('scanner');
+              } else if (mode === 'another') {
                 this.renderFormView();
               } else {
                 App.navigate('register');
@@ -1879,6 +1971,7 @@
           };
 
           el.querySelector('#asset-form').addEventListener('submit', (e) => { e.preventDefault(); collectAndSave('save'); });
+          el.querySelector('#btn-save-scan')?.addEventListener('click', () => collectAndSave('scan'));
           el.querySelector('#btn-save-another')?.addEventListener('click', () => collectAndSave('another'));
           el.querySelector('#btn-save-draft').addEventListener('click', () => collectAndSave('draft'));
         },
@@ -1891,6 +1984,7 @@
           if (r.search.trim()) {
             const q = r.search.trim().toLowerCase();
             list = list.filter(a => {
+              if ((a.name || '').toLowerCase().includes(q)) return true;
               if ((a.qrId || '').toLowerCase().includes(q)) return true;
               if ((a.id || '').toLowerCase().includes(q)) return true;
               if ((a.createdBy || '').toLowerCase().includes(q)) return true;
@@ -1929,9 +2023,9 @@
           // Sort
           list.sort((a, b) => {
             let va, vb;
-            if (['qrId', 'createdAt', 'updatedAt', 'status'].includes(r.sortKey)) {
-              va = a[r.sortKey] || '';
-              vb = b[r.sortKey] || '';
+            if (['name', 'qrId', 'createdAt', 'updatedAt', 'status'].includes(r.sortKey)) {
+              va = r.sortKey === 'name' ? this.getDisplayName(a) : (a[r.sortKey] || '');
+              vb = r.sortKey === 'name' ? this.getDisplayName(b) : (b[r.sortKey] || '');
             } else {
               va = a.data?.[r.sortKey] ?? '';
               vb = b.data?.[r.sortKey] ?? '';
@@ -1945,7 +2039,8 @@
         },
 
         renderRegisterView() {
-          const activeCols = Columns.active();
+          const nameCol = this.getNameColumn();
+          const activeCols = Columns.active().filter(c => !nameCol || c.id !== nameCol.id);
           const visibleCols = activeCols.filter(c => !State.register.hiddenColIds.has(c.id));
           const filtered = this.getFilteredAssets();
           const pageSize = Number(State.settings.pageSize) || 25;
@@ -1976,6 +2071,7 @@
                   <p class="card-subtitle">Showing ${filtered.length} of ${State.assets.length} recorded assets.</p>
                 </div>
                 <div class="flex gap-2 flex-wrap">
+                  <button class="btn btn-sm" id="btn-density">${State.settings.tableDensity === 'compact' ? 'Comfortable View' : 'Compact View'}</button>
                   <button class="btn btn-sm" id="btn-dup-check">Duplicate Check</button>
                   <button class="btn btn-sm" id="btn-col-vis">Columns</button>
                   <button class="btn btn-sm" id="btn-saved-views">Saved Views (${State.savedViews.length})</button>
@@ -2056,10 +2152,11 @@
                   </div>
                 ` : `
                   <div class="table-wrap">
-                    <table>
+                    <table class="${State.settings.tableDensity === 'compact' ? 'compact' : ''}">
                       <thead>
                         <tr>
                           <th class="sticky-col-left" style="width:36px"><input type="checkbox" id="chk-all" ${pageRows.every(a => State.register.selectedIds.has(a.id)) ? 'checked' : ''} /></th>
+                          <th class="sortable" data-sort="name">Asset Name</th>
                           <th class="sortable" data-sort="qrId">QR Code ID</th>
                           <th>Status</th>
                           ${visibleCols.map(c => `<th class="sortable" data-sort="${c.id}">${Utils.esc(c.name)}</th>`).join('')}
@@ -2072,9 +2169,12 @@
                           <tr>
                             <td class="sticky-col-left"><input type="checkbox" class="row-chk" data-id="${a.id}" ${State.register.selectedIds.has(a.id) ? 'checked' : ''} /></td>
                             <td>
-                              <a href="#" class="open-profile font-mono" data-id="${a.id}" style="color:var(--primary);font-weight:600;text-decoration:none">
-                                ${a.qrId ? Utils.esc(a.qrId) : '<span class="text-muted">No QR</span>'}
+                              <a href="#" class="open-profile" data-id="${a.id}" style="color:var(--text);font-weight:700;text-decoration:none">
+                                ${Utils.esc(this.getDisplayName(a))}
                               </a>
+                            </td>
+                            <td class="font-mono text-sm" style="color:var(--primary)">
+                              ${a.qrId ? Utils.esc(a.qrId) : '<span class="text-muted">No QR</span>'}
                             </td>
                             <td><span class="badge ${a.status === 'Active' ? 'badge-success' : a.status === 'Draft' ? 'badge-warning' : 'badge-danger'}">${Utils.esc(a.status || 'Active')}</span></td>
                             ${visibleCols.map(c => {
@@ -2171,6 +2271,11 @@
             ExcelExport.exportAssets(selected, 'Selected_Assets');
           });
           el.querySelector('#btn-export-filtered')?.addEventListener('click', () => ExcelExport.exportAssets(filtered, 'Filtered_Assets'));
+          el.querySelector('#btn-density')?.addEventListener('click', async () => {
+            const next = State.settings.tableDensity === 'compact' ? 'comfortable' : 'compact';
+            await State.saveSetting('tableDensity', next);
+            this.renderRegisterView();
+          });
           el.querySelector('#btn-col-vis')?.addEventListener('click', () => this.openColumnVisibilityModal());
           el.querySelector('#btn-saved-views')?.addEventListener('click', () => this.openSavedViewsModal());
           el.querySelector('#btn-dup-check')?.addEventListener('click', () => this.openDuplicateCheckModal());
@@ -2525,29 +2630,57 @@
         stream: null,
         rafId: null,
         facingMode: 'environment',
+        torchOn: false,
         scanning: false,
         lastScanned: '',
         lastScanTime: 0,
 
-        stop() {
-          this.scanning = false;
-          if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
-          if (this.stream) {
-            this.stream.getTracks().forEach(t => t.stop());
-            this.stream = null;
-          }
+        playBeep() {
+          if (State.settings.scanFeedbackSound === false) return;
+          try {
+            if (navigator.vibrate) navigator.vibrate(90);
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.12, ctx.currentTime);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.12);
+          } catch (_) { /* ignore audio errors */ }
         },
 
         renderView() {
           this.stop();
+          const identified = State.lastIdentifiedAssetId ? State.assets.find(a => a.id === State.lastIdentifiedAssetId) : null;
           const el = document.getElementById('content-area');
           el.innerHTML = `
+            ${identified ? `
+              <div class="card" style="border-color:var(--primary-border);background:var(--primary-light)">
+                <div class="card-header">
+                  <div>
+                    <span class="badge badge-success mb-1">Asset Identified</span>
+                    <h2 class="card-title" style="font-size:17px">${Utils.esc(Assets.getDisplayName(identified))}</h2>
+                    <p class="card-subtitle font-mono">QR Code ID: ${Utils.esc(identified.qrId || '—')} &bull; Status: ${Utils.esc(identified.status || 'Active')}</p>
+                  </div>
+                  <div class="flex gap-2 flex-wrap">
+                    <button class="btn btn-success btn-sm" id="id-verify">Verify / Log Audit Scan</button>
+                    <button class="btn btn-primary btn-sm" id="id-view">View Full Profile</button>
+                    ${Auth.canEditAssets() ? `<button class="btn btn-sm" id="id-edit">Edit Asset</button>` : ''}
+                    <button class="btn btn-sm" id="id-print">Print QR Label</button>
+                    <button class="btn btn-ghost btn-sm" id="id-next">Scan Next QR</button>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
             <div class="grid-2">
               <div class="card">
                 <div class="card-header">
                   <div>
                     <h2 class="card-title">Camera QR Scanner</h2>
-                    <p class="card-subtitle">Camera permission is requested only when you click Start Camera Scan.</p>
+                    <p class="card-subtitle">New QR codes automatically populate the <strong>Asset Name</strong> and <strong>QR Code ID</strong>.</p>
                   </div>
                 </div>
                 <div class="card-body">
@@ -2564,6 +2697,7 @@
                     <button class="btn btn-primary btn-lg" id="btn-start-cam">Start Camera Scan</button>
                     <button class="btn btn-lg hidden" id="btn-stop-cam">Stop Camera</button>
                     <button class="btn btn-lg hidden" id="btn-flip-cam">Switch Camera</button>
+                    <button class="btn btn-lg hidden" id="btn-torch-cam">Toggle Flash</button>
                   </div>
                 </div>
               </div>
@@ -2622,6 +2756,25 @@
             this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
             this.startCamera();
           };
+          el.querySelector('#btn-torch-cam').onclick = async () => {
+            try {
+              const track = this.stream?.getVideoTracks?.()[0];
+              if (!track) return;
+              this.torchOn = !this.torchOn;
+              await track.applyConstraints({ advanced: [{ torch: this.torchOn }] });
+              UI.toast(`Flashlight ${this.torchOn ? 'ON' : 'OFF'}.`, 'info');
+            } catch (_) {
+              UI.toast('Flashlight/torch is not supported on this device camera.', 'warning');
+            }
+          };
+          el.querySelector('#id-verify')?.addEventListener('click', async () => {
+            await State.logActivity({ assetId: identified.id, qrId: identified.qrId, assetName: Assets.getDisplayName(identified), type: 'Audit Verification', description: `Verified asset "${Assets.getDisplayName(identified)}" via QR scan.` });
+            UI.toast('Audit verification logged.', 'success');
+          });
+          el.querySelector('#id-view')?.addEventListener('click', () => Assets.openProfileModal(identified.id));
+          el.querySelector('#id-edit')?.addEventListener('click', () => { State.editAssetId = identified.id; App.navigate('add-asset'); });
+          el.querySelector('#id-print')?.addEventListener('click', () => this.printQRLabels([identified]));
+          el.querySelector('#id-next')?.addEventListener('click', () => { State.lastIdentifiedAssetId = null; this.renderView(); this.startCamera(); });
           el.querySelector('#manual-qr-form').onsubmit = (e) => {
             e.preventDefault();
             const val = document.getElementById('manual-qr-input').value.trim();
@@ -2637,6 +2790,7 @@
           document.getElementById('btn-start-cam')?.classList.toggle('hidden', active);
           document.getElementById('btn-stop-cam')?.classList.toggle('hidden', !active);
           document.getElementById('btn-flip-cam')?.classList.toggle('hidden', !active);
+          document.getElementById('btn-torch-cam')?.classList.toggle('hidden', !active);
           const st = document.getElementById('scanner-status');
           if (st) st.textContent = msg;
         },
@@ -2727,29 +2881,35 @@
           if (qrId === this.lastScanned && now - this.lastScanTime < 2500) return;
           this.lastScanned = qrId;
           this.lastScanTime = now;
+          this.playBeep();
           this.stop();
           this.updateCamUI(false, `Detected QR Code: ${qrId}`);
 
           const existing = State.assets.find(a => a.qrId === qrId);
           if (existing) {
+            State.lastIdentifiedAssetId = existing.id;
             await State.logActivity({
               assetId: existing.id,
               qrId: existing.qrId,
+              assetName: Assets.getDisplayName(existing),
               type: 'QR code scanned',
               description: `Scanned existing asset "${Assets.getDisplayName(existing)}".`
             });
-            UI.toast(`Asset found: ${Assets.getDisplayName(existing)}`, 'success');
-            Assets.openProfileModal(existing.id);
+            UI.toast(`Asset identified: ${Assets.getDisplayName(existing)}`, 'success');
+            this.renderView();
           } else {
+            State.lastIdentifiedAssetId = null;
             await State.logActivity({
               qrId,
+              assetName: qrId,
               type: 'QR code scanned',
-              description: `Scanned unregistered QR code "${qrId}". Opened registration form.`
+              description: `Scanned unregistered QR code "${qrId}". Auto-filled as Asset Name.`
             });
             if (Auth.canEditAssets()) {
-              UI.toast(`New QR code "${qrId}" detected. Opening registration form.`, 'info');
+              UI.toast(`QR "${qrId}" captured as Asset Name.`, 'info');
               State.editAssetId = null;
               State.prefillQrId = qrId;
+              State.scannedFromQr = true;
               App.navigate('add-asset');
             } else {
               UI.toast(`QR code "${qrId}" is not registered (Viewer role cannot create assets).`, 'warning');
@@ -3181,11 +3341,11 @@
           if (!list.length) { UI.toast('No asset records available to export.', 'warning'); return; }
 
           const cols = includeArchived ? [...State.columns].sort((a, b) => a.order - b.order) : Columns.active();
-          const headers = ['Internal ID', 'QR Code ID', 'Status', ...cols.map(c => c.archived ? `${c.name} (Archived)` : c.name), 'Created By', 'Created Date', 'Last Updated By', 'Last Updated Date'];
+          const headers = ['Internal ID', 'Asset Name', 'QR Code ID', 'Status', ...cols.map(c => c.archived ? `${c.name} (Archived)` : c.name), 'Created By', 'Created Date', 'Last Updated By', 'Last Updated Date'];
           const rows = [headers];
 
           list.forEach(a => {
-            const row = [a.id, a.qrId || '', a.status || 'Active'];
+            const row = [a.id, Assets.getDisplayName(a), a.qrId || '', a.status || 'Active'];
             cols.forEach(c => {
               let v = a.data?.[c.id];
               if (Array.isArray(v)) v = v.join(', ');
@@ -3771,6 +3931,12 @@
                   <div class="form-group"><label>Default Export Format</label><select id="st-exp" ${canEdit ? '' : 'disabled'}><option value="xlsx" ${s.defaultExportFormat === 'xlsx' ? 'selected' : ''}>Excel (.xlsx)</option><option value="csv" ${s.defaultExportFormat === 'csv' ? 'selected' : ''}>CSV (.csv)</option></select></div>
                   <div class="form-group"><label>Auto Asset / QR ID Prefix</label><input type="text" id="st-prefix" value="${Utils.esc(s.autoIdPrefix)}" ${canEdit ? '' : 'disabled'} /></div>
                   <div class="form-group"><label>QR Label Size (px)</label><input type="number" id="st-qrsize" min="90" max="240" value="${s.qrLabelSize || 140}" ${canEdit ? '' : 'disabled'} /></div>
+                  <div class="form-group">
+                    <label class="flex items-center gap-2"><input type="checkbox" id="st-autofill-qr" ${s.autoFillNameFromQR !== false ? 'checked' : ''} ${canEdit ? '' : 'disabled'} /> Auto-fill Asset Name from scanned QR code</label>
+                  </div>
+                  <div class="form-group">
+                    <label class="flex items-center gap-2"><input type="checkbox" id="st-scan-sound" ${s.scanFeedbackSound !== false ? 'checked' : ''} ${canEdit ? '' : 'disabled'} /> Beep &amp; vibration feedback on QR scan</label>
+                  </div>
                   <div class="form-group full">
                     <label>Custom Brand Logo</label>
                     <div class="flex gap-2 items-center flex-wrap">
@@ -3812,6 +3978,8 @@
             await State.saveSetting('defaultExportFormat', document.getElementById('st-exp').value);
             await State.saveSetting('autoIdPrefix', document.getElementById('st-prefix').value.trim() || 'AST-');
             await State.saveSetting('qrLabelSize', Number(document.getElementById('st-qrsize').value) || 140);
+            await State.saveSetting('autoFillNameFromQR', document.getElementById('st-autofill-qr').checked);
+            await State.saveSetting('scanFeedbackSound', document.getElementById('st-scan-sound').checked);
             UI.applyBrandingAndTheme();
             UI.toast('Settings saved persistently.', 'success');
           });
@@ -3872,14 +4040,14 @@
             document.getElementById('sidebar-overlay').onclick = toggleDrawer;
 
             // Topbar shortcuts
+            document.getElementById('topbar-global-search')?.addEventListener('input', (e) => {
+              State.register.search = e.target.value;
+              State.register.page = 1;
+              if (State.view !== 'register') this.navigate('register');
+              else Assets.renderRegisterView();
+            });
             document.getElementById('topbar-scan-btn').onclick = () => this.navigate('scanner');
-            document.getElementById('topbar-add-btn').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; this.navigate('add-asset'); };
-            document.getElementById('btn-switch-operator').onclick = () => this.navigate('users');
-            document.getElementById('btn-theme-toggle').onclick = async () => {
-              const next = State.settings.theme === 'dark' ? 'light' : 'dark';
-              await State.saveSetting('theme', next);
-              UI.applyBrandingAndTheme();
-            };
+            document.getElementById('topbar-add-btn').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; State.scannedFromQr = false; this.navigate('add-asset'); };
 
             // Modal close
             document.getElementById('modal-close-btn').onclick = () => UI.closeModal();
