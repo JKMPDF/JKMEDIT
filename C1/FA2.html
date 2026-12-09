@@ -4049,24 +4049,199 @@
       };
 
       /* ------------------------------------------------------------------------
-         11. REPORTS MODULE (Dynamic Grouping & Summaries)
+         11. REPORTS MODULE (All-Columns Register Reports & Dynamic Summaries)
          ------------------------------------------------------------------------ */
       const Reports = {
+        getReportColumns(includeArchived = false) {
+          const nameCol = Assets.getNameColumn();
+          const rawCols = includeArchived
+            ? [...State.columns].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+            : Columns.active();
+          return rawCols.filter(c => !nameCol || c.id !== nameCol.id);
+        },
+
+        isValueColumn(col) {
+          return col.type === 'currency' || /value|cost|amount|depreciation|wdv|nbv/i.test(col.name);
+        },
+
+        formatCellForExcel(col, rawVal) {
+          if (Array.isArray(rawVal)) return rawVal.join(', ');
+          if (col.type === 'checkbox') return (rawVal === true || rawVal === 'true') ? 'Yes' : 'No';
+          if (['number', 'decimal', 'currency'].includes(col.type) && rawVal !== '' && rawVal !== undefined && rawVal !== null && !isNaN(Number(rawVal))) {
+            return Number(rawVal);
+          }
+          if (col.type === 'date' && rawVal) return Utils.formatDate(rawVal, State.settings.dateFormat);
+          return rawVal ?? '';
+        },
+
+        formatCellForDisplay(col, rawVal) {
+          if (Array.isArray(rawVal)) return rawVal.join(', ');
+          if (col.type === 'checkbox') return (rawVal === true || rawVal === 'true') ? 'Yes' : 'No';
+          if (col.type === 'currency' && rawVal !== '' && rawVal !== undefined && rawVal !== null && !isNaN(Number(rawVal))) {
+            return Utils.formatCurrency(rawVal, State.settings.currencySymbol);
+          }
+          if (col.type === 'date' && rawVal) return Utils.formatDate(rawVal, State.settings.dateFormat);
+          return rawVal ?? '';
+        },
+
+        buildAllColumnsSheetRows(assetList, cols) {
+          const headers = [
+            'S.No',
+            'Internal ID',
+            'Asset Name',
+            'QR Code ID',
+            'Status',
+            ...cols.map(c => c.archived ? `${c.name} (Archived)` : c.name),
+            'Recorded By',
+            'Recorded Date',
+            'Last Updated By',
+            'Last Updated Date'
+          ];
+
+          const rows = [headers];
+          const valueSums = new Map();
+          cols.forEach((c, idx) => {
+            if (this.isValueColumn(c)) valueSums.set(idx, 0);
+          });
+
+          assetList.forEach((a, i) => {
+            const row = [
+              i + 1,
+              a.id,
+              Assets.getDisplayName(a),
+              a.qrId || '',
+              a.status || 'Active'
+            ];
+            cols.forEach((c, idx) => {
+              const val = this.formatCellForExcel(c, a.data?.[c.id]);
+              row.push(val);
+              if (valueSums.has(idx) && typeof val === 'number' && !isNaN(val)) {
+                valueSums.set(idx, valueSums.get(idx) + val);
+              }
+            });
+            row.push(
+              a.createdBy || '',
+              Utils.formatDateTime(a.createdAt, State.settings.dateFormat),
+              a.updatedBy || '',
+              Utils.formatDateTime(a.updatedAt, State.settings.dateFormat)
+            );
+            rows.push(row);
+          });
+
+          // Append a TOTAL row if any numeric/currency value columns exist
+          if (assetList.length > 0 && valueSums.size > 0) {
+            const totalRow = new Array(headers.length).fill('');
+            totalRow[2] = `TOTAL (${assetList.length} Assets)`;
+            valueSums.forEach((sum, idx) => {
+              totalRow[5 + idx] = Number(sum.toFixed(2));
+            });
+            rows.push(totalRow);
+          }
+
+          return rows;
+        },
+
+        buildAllColumnSummariesRows(assetList, cols) {
+          const valueCols = cols.filter(c => this.isValueColumn(c));
+          const rows = [
+            ['JKM EDIT – Complete Audit & Column Summary Report'],
+            ['Generated At', Utils.formatDateTime(Utils.nowISO(), State.settings.dateFormat)],
+            ['Total Assets Included', assetList.length],
+            ['QR-Identified Assets', assetList.filter(a => a.qrId && String(a.qrId).trim() !== '').length],
+            ['Assets Without QR', assetList.filter(a => !a.qrId || String(a.qrId).trim() === '').length],
+            ...valueCols.map(vc => [
+              `Total ${vc.name}`,
+              Number(assetList.reduce((s, a) => s + (parseFloat(a.data?.[vc.id]) || 0), 0).toFixed(2))
+            ]),
+            []
+          ];
+
+          const appendGroupBlock = (title, keyFn) => {
+            const groups = {};
+            assetList.forEach(a => {
+              const k = keyFn(a) || 'Unspecified';
+              if (!groups[k]) {
+                groups[k] = { count: 0, sums: valueCols.map(() => 0) };
+              }
+              groups[k].count++;
+              valueCols.forEach((vc, i) => {
+                groups[k].sums[i] += parseFloat(a.data?.[vc.id]) || 0;
+              });
+            });
+            const entries = Object.entries(groups).sort((a, b) => b[1].count - a[1].count);
+            if (!entries.length) return;
+            rows.push([`Summary by ${title}`]);
+            rows.push([title, 'Asset Count', ...valueCols.map(vc => `Total ${vc.name}`)]);
+            entries.forEach(([k, g]) => {
+              rows.push([k, g.count, ...g.sums.map(n => Number(n.toFixed(2)))]);
+            });
+            rows.push([
+              'TOTAL',
+              entries.reduce((s, [, g]) => s + g.count, 0),
+              ...valueCols.map((_, i) => Number(entries.reduce((s, [, g]) => s + g.sums[i], 0).toFixed(2)))
+            ]);
+            rows.push([]);
+          };
+
+          appendGroupBlock('Record Status', a => a.status || 'Active');
+          appendGroupBlock('Recorded By', a => a.createdBy || 'Unknown');
+
+          // Automatically summarize all categorical / grouping custom columns
+          const summaryCols = cols.filter(c =>
+            ['dropdown', 'multiselect', 'radio', 'yes_no', 'checkbox'].includes(c.type) ||
+            /category|type|city|branch|building|floor|department|location|condition|status|brand|manufacturer|custodian|employee/i.test(c.name)
+          );
+          summaryCols.forEach(col => {
+            const hasAny = assetList.some(a => {
+              const v = a.data?.[col.id];
+              return Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== null && String(v).trim() !== '');
+            });
+            if (!hasAny) return;
+            appendGroupBlock(col.name, a => {
+              const raw = a.data?.[col.id];
+              if (Array.isArray(raw)) return raw.join(', ') || 'Unspecified';
+              if (col.type === 'checkbox') return (raw === true || raw === 'true') ? 'Yes' : 'No';
+              return String(raw ?? '').trim() || 'Unspecified';
+            });
+          });
+
+          return rows;
+        },
+
+        applySheetStyle(ws, rows, enableFilter = true) {
+          const colCount = Math.max(...rows.map(r => r.length), 1);
+          ws['!cols'] = Array.from({ length: colCount }, (_, cIdx) => {
+            const maxLen = Math.max(
+              10,
+              ...rows.slice(0, 250).map(r => String(r[cIdx] ?? '').length + 2)
+            );
+            return { wch: Math.min(42, maxLen) };
+          });
+          if (enableFilter && rows.length > 0 && rows[0].length > 0) {
+            ws['!autofilter'] = {
+              ref: window.XLSX.utils.encode_range({
+                s: { r: 0, c: 0 },
+                e: { r: rows.length - 1, c: rows[0].length - 1 }
+              })
+            };
+            ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+          }
+        },
+
         renderView() {
           const el = document.getElementById('content-area');
-          const activeCols = Columns.active();
-          const currencyCols = activeCols.filter(c => c.type === 'currency' || /value|cost/i.test(c.name));
+          const activeCols = this.getReportColumns(false);
 
           el.innerHTML = `
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Audit &amp; Fixed Asset Reports</h2>
-                  <p class="card-subtitle">Generated dynamically from real saved IndexedDB records.</p>
+                  <h2 class="card-title">Audit &amp; Fixed Asset Reports (All Columns)</h2>
+                  <p class="card-subtitle">Generated dynamically from real saved IndexedDB records. Exports include all asset columns together plus dynamic summaries.</p>
                 </div>
-                <div class="flex gap-2 no-print">
+                <div class="flex gap-2 no-print flex-wrap">
                   <button class="btn btn-sm" id="rep-print">Print / Save PDF</button>
-                  <button class="btn btn-primary btn-sm" id="rep-export" ${Auth.canExport() ? '' : 'disabled'}>Export Report (.xlsx)</button>
+                  <button class="btn btn-primary btn-sm" id="rep-export" ${Auth.canExport() ? '' : 'disabled'}>Export Excel (All Columns .xlsx)</button>
                 </div>
               </div>
               <div class="card-body">
@@ -4074,18 +4249,23 @@
                   <div class="form-group">
                     <label>Report Type</label>
                     <select id="rep-type">
-                      <option value="group">Grouped Summary Report (City, Branch, Dept, Category, etc.)</option>
-                      <option value="recorded_by">Recorded By Report</option>
-                      <option value="date_wise">Date-wise Recording Report</option>
-                      <option value="value">Asset Value Summary Report</option>
+                      <option value="complete_all" selected>Complete Asset Register Report (All Columns Together)</option>
+                      <option value="group">Grouped Summary + All-Columns Detail</option>
+                      <option value="recorded_by">Recorded By Summary + All-Columns Detail</option>
+                      <option value="date_wise">Date-wise Recording Summary + All-Columns Detail</option>
+                      <option value="value">Asset Value Summary + All-Columns Detail</option>
                       <option value="history">Asset Change History Report</option>
                     </select>
                   </div>
-                  <div class="form-group" id="rep-col-wrap">
+                  <div class="form-group hidden" id="rep-col-wrap">
                     <label>Group By Column</label>
                     <select id="rep-col">
                       ${activeCols.map(c => `<option value="${c.id}">${Utils.esc(c.name)}</option>`).join('') || '<option value="">No custom columns</option>'}
                     </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Search Filter</label>
+                    <input type="search" id="rep-search" placeholder="Search asset, QR, category, city..." />
                   </div>
                   <div class="form-group">
                     <label>From Date</label>
@@ -4095,92 +4275,247 @@
                     <label>To Date</label>
                     <input type="date" id="rep-to" />
                   </div>
+                  <div class="form-group" style="justify-content:flex-end">
+                    <label class="flex items-center gap-2" style="min-height:42px">
+                      <input type="checkbox" id="rep-inc-arch" />
+                      <span>Include Archived Columns</span>
+                    </label>
+                  </div>
                 </div>
                 <div id="rep-output"></div>
               </div>
             </div>
           `;
 
-          let lastReportRows = [];
+          let exportSheets = [];
+
           const build = () => {
             const type = document.getElementById('rep-type').value;
             const colId = document.getElementById('rep-col').value;
+            const searchQ = (document.getElementById('rep-search').value || '').trim().toLowerCase();
             const from = document.getElementById('rep-from').value;
             const to = document.getElementById('rep-to').value;
+            const includeArchived = document.getElementById('rep-inc-arch').checked;
+
             document.getElementById('rep-col-wrap').classList.toggle('hidden', type !== 'group');
 
             const out = document.getElementById('rep-output');
             if (State.assets.length === 0 && type !== 'history') {
               out.innerHTML = `<div class="empty-state"><h3>No Data for Reports</h3><p>Record assets first to generate live accounting and audit reports.</p></div>`;
-              lastReportRows = [];
+              exportSheets = [];
               return;
             }
+
+            if (type === 'history') {
+              const logs = State.activities.filter(l => {
+                if (from && l.date < from) return false;
+                if (to && l.date > to) return false;
+                if (searchQ && !`${l.type} ${l.qrId} ${l.assetName} ${l.performedBy} ${l.description}`.toLowerCase().includes(searchQ)) return false;
+                return true;
+              });
+              const histRows = [
+                ['Activity ID', 'Date', 'Time', 'Activity Type', 'Asset ID', 'Asset Name', 'QR Code ID', 'Performed By', 'Description', 'Previous Value', 'Updated Value'],
+                ...logs.map(l => [l.id, l.date, l.time, l.type, l.assetId || '', l.assetName || '', l.qrId || '', l.performedBy || '', l.description || '', l.prevValue || '', l.newValue || ''])
+              ];
+              exportSheets = logs.length ? [{ name: 'Audit_Change_History', rows: histRows, filter: true }] : [];
+              out.innerHTML = logs.length ? `
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>QR ID</th><th>Operator</th><th>Description</th></tr></thead>
+                    <tbody>
+                      ${logs.map(l => `<tr><td>${Utils.formatDate(l.date, State.settings.dateFormat)}</td><td>${l.time}</td><td><span class="badge">${Utils.esc(l.type)}</span></td><td class="font-mono">${Utils.esc(l.qrId || '—')}</td><td>${Utils.esc(l.performedBy)}</td><td>${Utils.esc(l.description)}</td></tr>`).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              ` : '<div class="empty-state"><h3>No Matching Activity Records</h3></div>';
+              return;
+            }
+
+            const cols = this.getReportColumns(includeArchived);
+            const valueCols = cols.filter(c => this.isValueColumn(c));
 
             const filtered = State.assets.filter(a => {
               const d = (a.createdAt || '').slice(0, 10);
               if (from && d < from) return false;
               if (to && d > to) return false;
+              if (searchQ) {
+                const hay = [
+                  a.id,
+                  Assets.getDisplayName(a),
+                  a.qrId,
+                  a.status,
+                  a.createdBy,
+                  ...cols.map(c => Array.isArray(a.data?.[c.id]) ? a.data[c.id].join(' ') : (a.data?.[c.id] ?? ''))
+                ].join(' ').toLowerCase();
+                if (!hay.includes(searchQ)) return false;
+              }
               return true;
             });
 
-            const valCol = currencyCols[0];
-
-            if (type === 'history') {
-              const logs = State.activities.filter(l => (!from || l.date >= from) && (!to || l.date <= to));
-              lastReportRows = [['Date', 'Time', 'Type', 'QR ID', 'Operator', 'Description'], ...logs.map(l => [l.date, l.time, l.type, l.qrId, l.performedBy, l.description])];
-              out.innerHTML = logs.length ? `
-                <div class="table-wrap"><table><thead><tr><th>Date</th><th>Time</th><th>Activity</th><th>QR ID</th><th>Operator</th><th>Description</th></tr></thead>
-                <tbody>${logs.map(l => `<tr><td>${Utils.formatDate(l.date, State.settings.dateFormat)}</td><td>${l.time}</td><td>${Utils.esc(l.type)}</td><td class="font-mono">${Utils.esc(l.qrId)}</td><td>${Utils.esc(l.performedBy)}</td><td>${Utils.esc(l.description)}</td></tr>`).join('')}</tbody></table></div>
-              ` : '<div class="empty-state"><h3>No Activity Records</h3></div>';
+            if (!filtered.length) {
+              out.innerHTML = `<div class="empty-state"><h3>No Matching Asset Records</h3><p>Adjust your search or date range filters to view records.</p></div>`;
+              exportSheets = [];
               return;
             }
 
+            // Build the full all-columns dataset (always included in Excel!)
+            const allColsRows = this.buildAllColumnsSheetRows(filtered, cols);
+            const allSummariesRows = this.buildAllColumnSummariesRows(filtered, cols);
+
+            // Render KPI summary strip for filtered report
+            const withQrCount = filtered.filter(a => a.qrId && String(a.qrId).trim() !== '').length;
+            const kpiHtml = `
+              <div class="kpi-grid mb-3">
+                <div class="kpi-card"><div class="kpi-label">Assets in Report</div><div class="kpi-value">${filtered.length}</div></div>
+                <div class="kpi-card"><div class="kpi-label">Columns Included</div><div class="kpi-value">${cols.length + 5}</div></div>
+                <div class="kpi-card"><div class="kpi-label">QR-Identified</div><div class="kpi-value">${withQrCount}</div></div>
+                ${valueCols.slice(0, 3).map(vc => {
+                  const sum = filtered.reduce((s, a) => s + (parseFloat(a.data?.[vc.id]) || 0), 0);
+                  return `<div class="kpi-card"><div class="kpi-label">Total ${Utils.esc(vc.name)}</div><div class="kpi-value" style="font-size:19px">${Utils.formatCurrency(sum, State.settings.currencySymbol)}</div></div>`;
+                }).join('')}
+              </div>
+            `;
+
+            // Render full all-columns asset table HTML
+            const detailTableHtml = `
+              <div class="mb-3">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="card-title">Complete Asset Details — All Columns (${filtered.length} records)</h3>
+                  <span class="text-sm text-muted">All active columns included in Excel export</span>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Asset Name</th>
+                        <th>QR Code ID</th>
+                        <th>Status</th>
+                        ${cols.map(c => `<th>${Utils.esc(c.archived ? `${c.name} (Archived)` : c.name)}</th>`).join('')}
+                        <th>Recorded By</th>
+                        <th>Recorded Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${filtered.slice(0, 500).map((a, idx) => `
+                        <tr>
+                          <td>${idx + 1}</td>
+                          <td><strong>${Utils.esc(Assets.getDisplayName(a))}</strong></td>
+                          <td class="font-mono text-sm">${Utils.esc(a.qrId || '—')}</td>
+                          <td><span class="badge ${a.status === 'Active' ? 'badge-success' : a.status === 'Draft' ? 'badge-warning' : 'badge-danger'}">${Utils.esc(a.status || 'Active')}</span></td>
+                          ${cols.map(c => {
+                            const txt = this.formatCellForDisplay(c, a.data?.[c.id]);
+                            return `<td title="${Utils.esc(txt)}">${Utils.esc(txt)}</td>`;
+                          }).join('')}
+                          <td>${Utils.esc(a.createdBy || '—')}</td>
+                          <td>${Utils.formatDate(a.createdAt, State.settings.dateFormat)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+                ${filtered.length > 500 ? `<p class="text-sm text-muted mt-2">Showing first 500 rows on screen. All ${filtered.length} rows are included in the Excel export.</p>` : ''}
+              </div>
+            `;
+
+            if (type === 'complete_all') {
+              exportSheets = [
+                { name: 'All_Assets_All_Columns', rows: allColsRows, filter: true },
+                { name: 'Summary_All_Columns', rows: allSummariesRows, filter: false }
+              ];
+              out.innerHTML = kpiHtml + detailTableHtml;
+              return;
+            }
+
+            // Grouped Summary + All-Columns Detail together
             const groups = {};
+            const groupColObj = cols.find(c => c.id === colId);
+            let groupTitle = 'Group';
+            if (type === 'recorded_by') groupTitle = 'Recorded By';
+            else if (type === 'date_wise') groupTitle = 'Recording Date';
+            else if (type === 'value') groupTitle = 'Record Status';
+            else if (groupColObj) groupTitle = groupColObj.name;
+
             filtered.forEach(a => {
               let key = 'Unspecified';
               if (type === 'recorded_by') key = a.createdBy || 'Unknown';
-              else if (type === 'date_wise') key = Utils.formatDate(a.createdAt, State.settings.dateFormat);
+              else if (type === 'date_wise') key = Utils.formatDate(a.createdAt, State.settings.dateFormat) || 'Unspecified';
               else if (type === 'value') key = a.status || 'Active';
-              else if (colId) {
-                const raw = a.data?.[colId];
-                key = Array.isArray(raw) ? (raw.join(', ') || 'Unspecified') : (raw || 'Unspecified');
+              else if (groupColObj) {
+                const raw = a.data?.[groupColObj.id];
+                key = Array.isArray(raw) ? (raw.join(', ') || 'Unspecified') : (String(raw ?? '').trim() || 'Unspecified');
               }
-              groups[key] = groups[key] || { count: 0, value: 0 };
+              if (!groups[key]) groups[key] = { count: 0, sums: valueCols.map(() => 0) };
               groups[key].count++;
-              if (valCol) groups[key].value += parseFloat(a.data?.[valCol.id]) || 0;
+              valueCols.forEach((vc, i) => {
+                groups[key].sums[i] += parseFloat(a.data?.[vc.id]) || 0;
+              });
             });
 
             const entries = Object.entries(groups).sort((a, b) => b[1].count - a[1].count);
-            const totalCount = entries.reduce((s, [, v]) => s + v.count, 0);
-            const totalVal = entries.reduce((s, [, v]) => s + v.value, 0);
+            const totalCount = entries.reduce((s, [, g]) => s + g.count, 0);
+            const totalSums = valueCols.map((_, i) => entries.reduce((s, [, g]) => s + g.sums[i], 0));
 
-            lastReportRows = [
-              ['Group', 'Asset Count', ...(valCol ? [`Total ${valCol.name}`] : [])],
-              ...entries.map(([k, v]) => [k, v.count, ...(valCol ? [v.value] : [])]),
-              ['TOTAL', totalCount, ...(valCol ? [totalVal] : [])]
+            const groupedSummaryRows = [
+              [groupTitle, 'Asset Count', ...valueCols.map(vc => `Total ${vc.name}`)],
+              ...entries.map(([k, g]) => [k, g.count, ...g.sums.map(n => Number(n.toFixed(2)))]),
+              ['TOTAL', totalCount, ...totalSums.map(n => Number(n.toFixed(2)))]
+            ];
+
+            exportSheets = [
+              { name: 'All_Assets_All_Columns', rows: allColsRows, filter: true },
+              { name: `Summary_${groupTitle}`.replace(/[:\\/?*\[\]]/g, '_').slice(0, 31), rows: groupedSummaryRows, filter: true },
+              { name: 'Summary_All_Columns', rows: allSummariesRows, filter: false }
             ];
 
             out.innerHTML = `
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Group</th><th>Asset Count</th>${valCol ? `<th>Total ${Utils.esc(valCol.name)}</th>` : ''}</tr></thead>
-                  <tbody>
-                    ${entries.map(([k, v]) => `<tr><td><strong>${Utils.esc(k)}</strong></td><td>${v.count}</td>${valCol ? `<td>${Utils.formatCurrency(v.value, State.settings.currencySymbol)}</td>` : ''}</tr>`).join('')}
-                    <tr style="background:var(--surface-alt);font-weight:700"><td>TOTAL</td><td>${totalCount}</td>${valCol ? `<td>${Utils.formatCurrency(totalVal, State.settings.currencySymbol)}</td>` : ''}</tr>
-                  </tbody>
-                </table>
+              ${kpiHtml}
+              <div class="mb-4">
+                <h3 class="card-title mb-2">Grouped Summary by ${Utils.esc(groupTitle)}</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>${Utils.esc(groupTitle)}</th><th>Asset Count</th>${valueCols.map(vc => `<th>Total ${Utils.esc(vc.name)}</th>`).join('')}</tr></thead>
+                    <tbody>
+                      ${entries.map(([k, g]) => `<tr><td><strong>${Utils.esc(k)}</strong></td><td>${g.count}</td>${g.sums.map(n => `<td>${Utils.formatCurrency(n, State.settings.currencySymbol)}</td>`).join('')}</tr>`).join('')}
+                      <tr style="background:var(--surface-alt);font-weight:700"><td>TOTAL</td><td>${totalCount}</td>${totalSums.map(n => `<td>${Utils.formatCurrency(n, State.settings.currencySymbol)}</td>`).join('')}</tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
+              ${detailTableHtml}
             `;
           };
 
-          ['rep-type', 'rep-col', 'rep-from', 'rep-to'].forEach(id => document.getElementById(id).onchange = build);
+          ['rep-type', 'rep-col', 'rep-from', 'rep-to', 'rep-inc-arch'].forEach(id => {
+            document.getElementById(id).addEventListener('change', build);
+          });
+          document.getElementById('rep-search').addEventListener('input', build);
           document.getElementById('rep-print').onclick = () => window.print();
-          document.getElementById('rep-export').onclick = () => {
-            if (!lastReportRows.length || typeof window.XLSX === 'undefined') { UI.toast('No report data to export.', 'warning'); return; }
-            const ws = window.XLSX.utils.aoa_to_sheet(lastReportRows);
+          document.getElementById('rep-export').onclick = async () => {
+            if (!Auth.requirePerm(Auth.canExport(), 'export reports')) return;
+            if (!exportSheets.length || typeof window.XLSX === 'undefined') {
+              UI.toast('No report data available to export.', 'warning');
+              return;
+            }
             const wb = window.XLSX.utils.book_new();
-            window.XLSX.utils.book_append_sheet(wb, ws, 'Report');
-            window.XLSX.writeFile(wb, Utils.timestampFilename('JKM_EDIT_Report', 'xlsx'));
+            const usedNames = new Set();
+            exportSheets.forEach(s => {
+              let safeName = String(s.name || 'Report').replace(/[:\\/?*\[\]]/g, '_').slice(0, 31);
+              let suffix = 1;
+              while (usedNames.has(safeName)) {
+                safeName = `${safeName.slice(0, 28)}_${suffix++}`;
+              }
+              usedNames.add(safeName);
+              const ws = window.XLSX.utils.aoa_to_sheet(s.rows);
+              this.applySheetStyle(ws, s.rows, s.filter);
+              window.XLSX.utils.book_append_sheet(wb, ws, safeName);
+            });
+            window.XLSX.writeFile(wb, Utils.timestampFilename('JKM_EDIT_Complete_Report', 'xlsx'));
+            await State.logActivity({
+              type: 'Excel file exported',
+              description: `Exported complete multi-sheet report (${exportSheets.map(s => s.name).join(', ')}).`
+            });
+            UI.toast(`Exported Excel report with ${exportSheets.length} sheet(s) including all columns.`, 'success');
           };
           build();
         }
