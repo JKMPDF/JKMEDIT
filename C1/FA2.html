@@ -244,31 +244,6 @@
       font-family: inherit; font-size: 14px; outline: none;
       transition: border-color 0.14s, box-shadow 0.14s;
     }
-    .btn:hover:not(:disabled) { background: var(--surface-alt); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #ffffff; border-color: var(--primary); }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); border-color: var(--primary-dark); }
-    .btn-danger { background: var(--danger); color: #ffffff; border-color: var(--danger); }
-    .btn-danger:hover:not(:disabled) { opacity: 0.9; }
-    .btn-success { background: var(--success); color: #ffffff; border-color: var(--success); }
-    .btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
-    .btn-ghost:hover:not(:disabled) { background: var(--surface-alt); color: var(--text); }
-    .btn-sm { padding: 5px 10px; font-size: 12px; }
-    .btn-lg { padding: 11px 18px; font-size: 14px; }
-    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
-
-    /* Forms */
-    .form-group { display: flex; flex-direction: column; gap: 5px; }
-    .form-group.full { grid-column: 1 / -1; }
-    label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
-    .req { color: var(--danger); margin-left: 2px; }
-    input[type="text"], input[type="number"], input[type="date"], input[type="email"],
-    input[type="tel"], input[type="url"], input[type="search"], select, textarea {
-      width: 100%; padding: 8px 11px; border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
-      font-family: inherit; font-size: 13.5px; outline: none;
-      transition: border-color 0.12s, box-shadow 0.12s;
-    }
     input:focus, select:focus, textarea:focus {
       border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
     }
@@ -979,6 +954,8 @@
         prefillQrId: '',
         scannedFromQr: false,
         lastIdentifiedAssetId: null,
+        register: {
+          search: '',
           sortKey: 'createdAt',
           sortDir: 'desc',
           filters: [], // [{ colId, op, value }]
@@ -2635,6 +2612,21 @@
         lastScanned: '',
         lastScanTime: 0,
 
+        stop() {
+          this.scanning = false;
+          this.torchOn = false;
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+          }
+          if (this.stream) {
+            this.stream.getTracks().forEach(t => t.stop());
+            this.stream = null;
+          }
+          const video = document.getElementById('qr-video');
+          if (video) video.srcObject = null;
+        },
+
         playBeep() {
           if (State.settings.scanFeedbackSound === false) return;
           try {
@@ -4048,6 +4040,14 @@
             });
             document.getElementById('topbar-scan-btn').onclick = () => this.navigate('scanner');
             document.getElementById('topbar-add-btn').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; State.scannedFromQr = false; this.navigate('add-asset'); };
+
+            // Sidebar footer controls (Theme toggle & Operator switch)
+            document.getElementById('btn-theme-toggle')?.addEventListener('click', async () => {
+              const nextTheme = State.settings.theme === 'dark' ? 'light' : 'dark';
+              await State.saveSetting('theme', nextTheme);
+              UI.applyBrandingAndTheme();
+            });
+            document.getElementById('btn-switch-operator')?.addEventListener('click', () => this.navigate('users'));
 
             // Modal close
             document.getElementById('modal-close-btn').onclick = () => UI.closeModal();
