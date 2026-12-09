@@ -1665,15 +1665,15 @@
                   <h2 class="card-title">${isEdit ? 'Edit Asset Record' : 'Add New Asset'}</h2>
                   <p class="card-subtitle">${isEdit ? `Editing record ${Utils.esc(asset.id)}` : 'Fields are dynamically generated from your active column configuration.'}</p>
                 </div>
-                <button class="btn btn-sm" id="btn-back-register">Back to Register</button>
               </div>
               <div class="card-body">
-                ${autoFillName && qrVal ? `
-                  <div class="qr-banner">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                    <span>Scanned QR recognized as Asset Name: <strong>"${Utils.esc(qrVal)}"</strong> (editable below if needed)</span>
-                  </div>
-                ` : ''}
+// ... existing code ... -->
+          };
+          renderAttachList();
+
+          el.querySelector('#btn-cancel-form').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; App.navigate('register'); };
+          el.querySelector('#btn-go-cols')?.addEventListener('click', () => App.navigate('columns'));
+// ... existing code ... -->
                 <form id="asset-form" novalidate>
                   <!-- Core Identification Section -->
                   <div class="form-grid mb-3" style="padding-bottom:16px;border-bottom:1px solid var(--border)">
