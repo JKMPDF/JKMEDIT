@@ -969,12 +969,15 @@
           sheetNames: [],
           sheetName: '',
           headerRow: 1,
+          kind: 'assets', // 'assets' | 'schema'
           rawRows: [],
           headers: [],
           mapping: {}, // header -> { action: 'map'|'create'|'ignore', colId, newType }
           mode: 'add', // add | update | upsert
-          matchCol: 'qrId',
-          validation: null
+          matchCol: 'auto', // auto | qrId | __id | custom colId
+          autoAddOptions: true,
+          validation: null,
+          schemaValidation: null
         },
 
         async loadAll() {
@@ -1158,6 +1161,8 @@
                   <p class="card-subtitle">Define your Fixed Asset Register schema. Drag rows or use arrows to reorder columns across all forms, tables, and Excel exports.</p>
                 </div>
                 <div class="flex gap-2 flex-wrap">
+                  <button class="btn" id="btn-exp-schema" ${Auth.canExport() ? '' : 'disabled'}>Export Schema (.xlsx)</button>
+                  <button class="btn" id="btn-imp-schema" ${canEdit ? '' : 'disabled'}>Import Schema (.xlsx)</button>
                   <button class="btn" id="btn-rec-cols" ${canEdit ? '' : 'disabled'}>Quick-Add Recommended Columns</button>
                   <button class="btn btn-primary" id="btn-new-col" ${canEdit ? '' : 'disabled'}>+ Create Custom Column</button>
                 </div>
@@ -1233,6 +1238,14 @@
           el.querySelector('#btn-new-col')?.addEventListener('click', openNew);
           el.querySelector('#btn-empty-new-col')?.addEventListener('click', openNew);
           el.querySelector('#btn-rec-cols')?.addEventListener('click', () => this.openRecommendedModal());
+          el.querySelector('#btn-exp-schema')?.addEventListener('click', () => ExcelExport.exportColumns());
+          el.querySelector('#btn-imp-schema')?.addEventListener('click', () => {
+            State.importState.workbook = null;
+            State.importState.validation = null;
+            State.importState.schemaValidation = null;
+            State.importState.kind = 'schema';
+            App.navigate('import-excel');
+          });
 
           el.querySelectorAll('.col-up').forEach(btn => btn.addEventListener('click', () => this.moveColumn(Number(btn.dataset.idx), -1)));
           el.querySelectorAll('.col-down').forEach(btn => btn.addEventListener('click', () => this.moveColumn(Number(btn.dataset.idx), 1)));
@@ -1667,13 +1680,12 @@
                 </div>
               </div>
               <div class="card-body">
-// ... existing code ... -->
-          };
-          renderAttachList();
-
-          el.querySelector('#btn-cancel-form').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; App.navigate('register'); };
-          el.querySelector('#btn-go-cols')?.addEventListener('click', () => App.navigate('columns'));
-// ... existing code ... -->
+                ${autoFillName && qrVal ? `
+                  <div class="qr-banner">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>Scanned QR recognized as Asset Name: <strong>"${Utils.esc(qrVal)}"</strong></span>
+                  </div>
+                ` : ''}
                 <form id="asset-form" novalidate>
                   <!-- Core Identification Section -->
                   <div class="form-grid mb-3" style="padding-bottom:16px;border-bottom:1px solid var(--border)">
@@ -1765,8 +1777,7 @@
           };
           renderAttachList();
 
-          el.querySelector('#btn-back-register').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; App.navigate('register'); };
-          el.querySelector('#btn-cancel-form').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; App.navigate('register'); };
+          el.querySelector('#btn-cancel-form').onclick = () => { State.editAssetId = null; State.prefillQrId = ''; State.scannedFromQr = false; App.navigate('register'); };
           el.querySelector('#btn-go-cols')?.addEventListener('click', () => App.navigate('columns'));
           el.querySelector('#btn-gen-qr')?.addEventListener('click', () => {
             document.getElementById('af-qrid').value = this.generateUniqueQR();
@@ -2601,20 +2612,35 @@
       };
 
       /* ------------------------------------------------------------------------
-         8. SCANNER MODULE (Camera BarcodeDetector + jsQR, Image Upload, Manual)
+         8. QR CODE SCANNER & LABEL PRINTING MODULE
          ------------------------------------------------------------------------ */
       const Scanner = {
         stream: null,
         rafId: null,
-        facingMode: 'environment',
+        detector: null,
         torchOn: false,
-        scanning: false,
-        lastScanned: '',
-        lastScanTime: 0,
+        facingMode: 'environment',
+
+        playFeedback() {
+          if (State.settings.scanFeedbackSound === false) return;
+          try {
+            if (navigator.vibrate) navigator.vibrate(90);
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 880;
+            gain.gain.value = 0.08;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.11);
+          } catch (_) { /* ignore audio context restrictions */ }
+        },
 
         stop() {
-          this.scanning = false;
-          this.torchOn = false;
           if (this.rafId) {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
@@ -2623,119 +2649,122 @@
             this.stream.getTracks().forEach(t => t.stop());
             this.stream = null;
           }
+          this.torchOn = false;
           const video = document.getElementById('qr-video');
-          if (video) video.srcObject = null;
-        },
-
-        playBeep() {
-          if (State.settings.scanFeedbackSound === false) return;
-          try {
-            if (navigator.vibrate) navigator.vibrate(90);
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(880, ctx.currentTime);
-            gain.gain.setValueAtTime(0.12, ctx.currentTime);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.12);
-          } catch (_) { /* ignore audio errors */ }
+          if (video) {
+            video.srcObject = null;
+            video.classList.add('hidden');
+          }
+          const ph = document.getElementById('qr-placeholder');
+          if (ph) ph.classList.remove('hidden');
+          const reticle = document.getElementById('qr-reticle');
+          if (reticle) reticle.classList.add('hidden');
+          const startBtn = document.getElementById('btn-start-cam');
+          const stopBtn = document.getElementById('btn-stop-cam');
+          const torchBtn = document.getElementById('btn-toggle-torch');
+          if (startBtn) startBtn.classList.remove('hidden');
+          if (stopBtn) stopBtn.classList.add('hidden');
+          if (torchBtn) torchBtn.classList.add('hidden');
         },
 
         renderView() {
           this.stop();
+          const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
           const identified = State.lastIdentifiedAssetId ? State.assets.find(a => a.id === State.lastIdentifiedAssetId) : null;
+          const recentScans = State.activities.filter(a => a.type === 'QR code scanned').slice(0, 8);
           const el = document.getElementById('content-area');
+
           el.innerHTML = `
             ${identified ? `
-              <div class="card" style="border-color:var(--primary-border);background:var(--primary-light)">
-                <div class="card-header">
+              <div class="card" style="border-color:var(--success);box-shadow:0 0 0 2px var(--success-bg)">
+                <div class="card-header" style="background:var(--success-bg)">
                   <div>
-                    <span class="badge badge-success mb-1">Asset Identified</span>
-                    <h2 class="card-title" style="font-size:17px">${Utils.esc(Assets.getDisplayName(identified))}</h2>
-                    <p class="card-subtitle font-mono">QR Code ID: ${Utils.esc(identified.qrId || '—')} &bull; Status: ${Utils.esc(identified.status || 'Active')}</p>
+                    <h2 class="card-title" style="color:var(--success)">Asset Identified</h2>
+                    <p class="card-subtitle">Matched existing QR Code ID: <strong class="font-mono">${Utils.esc(identified.qrId)}</strong></p>
+                  </div>
+                  <span class="badge badge-success">${Utils.esc(identified.status || 'Active')}</span>
+                </div>
+                <div class="card-body">
+                  <div class="grid-3 mb-3">
+                    <div><span class="text-muted text-sm">Asset Name</span><div style="font-weight:700;font-size:15px">${Utils.esc(Assets.getDisplayName(identified))}</div></div>
+                    <div><span class="text-muted text-sm">QR Code ID</span><div class="font-mono" style="font-weight:600">${Utils.esc(identified.qrId || '—')}</div></div>
+                    <div><span class="text-muted text-sm">Last Updated</span><div class="text-sm">${Utils.formatDateTime(identified.updatedAt, State.settings.dateFormat)}</div></div>
                   </div>
                   <div class="flex gap-2 flex-wrap">
-                    <button class="btn btn-success btn-sm" id="id-verify">Verify / Log Audit Scan</button>
-                    <button class="btn btn-primary btn-sm" id="id-view">View Full Profile</button>
-                    ${Auth.canEditAssets() ? `<button class="btn btn-sm" id="id-edit">Edit Asset</button>` : ''}
-                    <button class="btn btn-sm" id="id-print">Print QR Label</button>
-                    <button class="btn btn-ghost btn-sm" id="id-next">Scan Next QR</button>
+                    <button class="btn btn-success" id="id-verify-btn" ${Auth.canEditAssets() ? '' : 'disabled'}>Log Audit Verification</button>
+                    <button class="btn btn-primary" id="id-view-btn">Open Full Profile</button>
+                    <button class="btn" id="id-edit-btn" ${Auth.canEditAssets() ? '' : 'disabled'}>Edit Asset</button>
+                    <button class="btn" id="id-print-btn">Print QR Label</button>
+                    <button class="btn btn-ghost" id="id-next-btn">Scan Next QR</button>
                   </div>
                 </div>
               </div>
             ` : ''}
+
             <div class="grid-2">
               <div class="card">
                 <div class="card-header">
                   <div>
                     <h2 class="card-title">Camera QR Scanner</h2>
-                    <p class="card-subtitle">New QR codes automatically populate the <strong>Asset Name</strong> and <strong>QR Code ID</strong>.</p>
+                    <p class="card-subtitle">Works on mobile phones &amp; desktop webcams. Camera permission is requested only when you start.</p>
                   </div>
+                  <span class="badge ${'BarcodeDetector' in window ? 'badge-success' : 'badge-info'}">${'BarcodeDetector' in window ? 'BarcodeDetector API' : 'jsQR Engine'}</span>
                 </div>
                 <div class="card-body">
-                  <div class="scanner-box mb-3" id="scanner-box">
+                  ${!isSecure ? `<div class="alert alert-warning">Camera access requires HTTPS (or localhost). You can still upload a QR image or enter a QR code manually.</div>` : ''}
+                  <div class="scanner-box mb-3">
                     <video id="qr-video" playsinline muted class="hidden"></video>
-                    <div id="scanner-reticle" class="scanner-reticle hidden"></div>
-                    <div id="scanner-placeholder" style="text-align:center;padding:20px">
-                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
-                      <div class="mt-2">Camera is currently off</div>
+                    <div id="qr-reticle" class="scanner-reticle hidden"></div>
+                    <div id="qr-placeholder" style="text-align:center;padding:20px">
+                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:8px;opacity:0.65"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+                      <div class="text-sm">Camera is idle. Click <strong>Start Camera Scan</strong> to begin.</div>
                     </div>
                   </div>
-                  <div id="scanner-status" class="text-sm text-muted mb-3"></div>
+                  <canvas id="qr-canvas" class="hidden"></canvas>
+                  <div id="qr-cam-err" class="alert alert-danger hidden"></div>
                   <div class="flex gap-2 flex-wrap">
-                    <button class="btn btn-primary btn-lg" id="btn-start-cam">Start Camera Scan</button>
-                    <button class="btn btn-lg hidden" id="btn-stop-cam">Stop Camera</button>
-                    <button class="btn btn-lg hidden" id="btn-flip-cam">Switch Camera</button>
-                    <button class="btn btn-lg hidden" id="btn-torch-cam">Toggle Flash</button>
+                    <button class="btn btn-primary btn-lg" id="btn-start-cam" style="flex:1">Start Camera Scan</button>
+                    <button class="btn btn-danger btn-lg hidden" id="btn-stop-cam" style="flex:1">Stop Camera</button>
+                    <button class="btn btn-lg hidden" id="btn-toggle-torch" title="Toggle Flashlight">Flashlight</button>
+                    <button class="btn btn-lg" id="btn-flip-cam" title="Switch Front/Back Camera">Flip</button>
                   </div>
                 </div>
               </div>
 
-              <div class="flex" style="flex-direction:column;gap:16px">
-                <div class="card" style="margin-bottom:0">
-                  <div class="card-header">
-                    <div>
-                      <h3 class="card-title">Manual QR Code / Asset ID Entry</h3>
-                      <p class="card-subtitle">Enter any asset QR string, barcode, or identification number.</p>
-                    </div>
-                  </div>
-                  <div class="card-body">
-                    <form id="manual-qr-form" class="input-row">
-                      <input type="text" id="manual-qr-input" placeholder="Enter QR Code ID..." required />
-                      <button type="submit" class="btn btn-primary">Identify</button>
-                    </form>
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Manual Entry &amp; Image Upload</h2>
+                    <p class="card-subtitle">New QR codes automatically open Asset Registration with the scanned text as Asset Name.</p>
                   </div>
                 </div>
-
-                <div class="card" style="margin-bottom:0">
-                  <div class="card-header">
-                    <div>
-                      <h3 class="card-title">Decode QR from Image File</h3>
-                      <p class="card-subtitle">Upload a photo or screenshot of a QR code to identify the asset.</p>
-                    </div>
-                  </div>
-                  <div class="card-body">
-                    <input type="file" id="qr-img-upload" accept="image/*" />
-                  </div>
-                </div>
-
-                <div class="card" style="margin-bottom:0">
-                  <div class="card-header">
-                    <h3 class="card-title">Recent Scans (This Session)</h3>
-                  </div>
-                  <div class="card-body" id="recent-scans-box">
-                    ${State.activities.filter(a => a.type === 'QR code scanned').slice(0, 5).map(a => `
-                      <div class="col-item">
-                        <div>
-                          <strong class="font-mono">${Utils.esc(a.qrId)}</strong>
-                          <div class="text-sm text-muted">${Utils.formatDate(a.date, State.settings.dateFormat)} ${a.time}</div>
-                        </div>
-                        <span class="badge badge-info">Scanned</span>
+                <div class="card-body">
+                  <form id="manual-qr-form" class="mb-3">
+                    <div class="form-group">
+                      <label>Enter QR Code / Asset Identification Number</label>
+                      <div class="input-row">
+                        <input type="text" id="manual-qr-input" placeholder="Scan with USB scanner or type QR value..." autocomplete="off" />
+                        <button type="submit" class="btn btn-primary">Identify</button>
                       </div>
-                    `).join('') || '<div class="text-sm text-muted">No QR codes scanned yet.</div>'}
+                    </div>
+                  </form>
+
+                  <div class="form-group mb-3" style="padding-top:12px;border-top:1px solid var(--border)">
+                    <label>Or Decode QR from Image File</label>
+                    <input type="file" id="qr-img-upload" accept="image/*" />
+                    <span class="field-help">Upload a photo or screenshot containing a QR code.</span>
+                  </div>
+
+                  <div style="padding-top:12px;border-top:1px solid var(--border)">
+                    <div style="font-weight:700;font-size:13px;margin-bottom:8px">Recent QR Scans</div>
+                    ${recentScans.length ? recentScans.map(s => `
+                      <div class="flex items-center justify-between gap-2 mb-2" style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:12.5px">
+                        <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                          <strong class="font-mono">${Utils.esc(s.qrId)}</strong> &mdash; <span class="text-muted">${Utils.esc(s.description)}</span>
+                        </div>
+                        <span class="text-muted" style="flex-shrink:0">${s.time}</span>
+                      </div>
+                    `).join('') : '<div class="text-sm text-muted">No QR codes scanned yet.</div>'}
                   </div>
                 </div>
               </div>
@@ -2743,76 +2772,90 @@
           `;
 
           el.querySelector('#btn-start-cam').onclick = () => this.startCamera();
-          el.querySelector('#btn-stop-cam').onclick = () => { this.stop(); this.updateCamUI(false); };
+          el.querySelector('#btn-stop-cam').onclick = () => this.stop();
+          el.querySelector('#btn-toggle-torch').onclick = () => this.toggleTorch();
           el.querySelector('#btn-flip-cam').onclick = () => {
             this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
-            this.startCamera();
+            if (this.stream) { this.stop(); this.startCamera(); }
+            else UI.toast(`Camera set to ${this.facingMode === 'environment' ? 'Back' : 'Front'}.`, 'info');
           };
-          el.querySelector('#btn-torch-cam').onclick = async () => {
-            try {
-              const track = this.stream?.getVideoTracks?.()[0];
-              if (!track) return;
-              this.torchOn = !this.torchOn;
-              await track.applyConstraints({ advanced: [{ torch: this.torchOn }] });
-              UI.toast(`Flashlight ${this.torchOn ? 'ON' : 'OFF'}.`, 'info');
-            } catch (_) {
-              UI.toast('Flashlight/torch is not supported on this device camera.', 'warning');
-            }
-          };
-          el.querySelector('#id-verify')?.addEventListener('click', async () => {
-            await State.logActivity({ assetId: identified.id, qrId: identified.qrId, assetName: Assets.getDisplayName(identified), type: 'Audit Verification', description: `Verified asset "${Assets.getDisplayName(identified)}" via QR scan.` });
-            UI.toast('Audit verification logged.', 'success');
-          });
-          el.querySelector('#id-view')?.addEventListener('click', () => Assets.openProfileModal(identified.id));
-          el.querySelector('#id-edit')?.addEventListener('click', () => { State.editAssetId = identified.id; App.navigate('add-asset'); });
-          el.querySelector('#id-print')?.addEventListener('click', () => this.printQRLabels([identified]));
-          el.querySelector('#id-next')?.addEventListener('click', () => { State.lastIdentifiedAssetId = null; this.renderView(); this.startCamera(); });
           el.querySelector('#manual-qr-form').onsubmit = (e) => {
             e.preventDefault();
             const val = document.getElementById('manual-qr-input').value.trim();
-            if (val) this.handleDetectedCode(val);
+            if (!val) { UI.toast('Please enter a QR Code ID.', 'warning'); return; }
+            this.handleDetectedCode(val);
           };
-          el.querySelector('#qr-img-upload').onchange = (e) => this.decodeImageFile(e.target.files?.[0]);
-        },
+          el.querySelector('#qr-img-upload').onchange = (e) => {
+            const file = e.target.files?.[0];
+            if (file) this.decodeImageFile(file);
+            e.target.value = '';
+          };
 
-        updateCamUI(active, msg = '') {
-          document.getElementById('qr-video')?.classList.toggle('hidden', !active);
-          document.getElementById('scanner-reticle')?.classList.toggle('hidden', !active);
-          document.getElementById('scanner-placeholder')?.classList.toggle('hidden', active);
-          document.getElementById('btn-start-cam')?.classList.toggle('hidden', active);
-          document.getElementById('btn-stop-cam')?.classList.toggle('hidden', !active);
-          document.getElementById('btn-flip-cam')?.classList.toggle('hidden', !active);
-          document.getElementById('btn-torch-cam')?.classList.toggle('hidden', !active);
-          const st = document.getElementById('scanner-status');
-          if (st) st.textContent = msg;
+          if (identified) {
+            el.querySelector('#id-view-btn').onclick = () => Assets.openProfileModal(identified.id);
+            el.querySelector('#id-edit-btn').onclick = () => { State.editAssetId = identified.id; App.navigate('add-asset'); };
+            el.querySelector('#id-print-btn').onclick = () => this.printQRLabels([identified]);
+            el.querySelector('#id-next-btn').onclick = () => { State.lastIdentifiedAssetId = null; this.renderView(); this.startCamera(); };
+            el.querySelector('#id-verify-btn').onclick = async () => {
+              if (!Auth.requirePerm(Auth.canEditAssets(), 'log audit verifications')) return;
+              identified.movements = identified.movements || [];
+              identified.movements.unshift({ type: 'Audit Verification', detail: `Physically verified via QR scan (${identified.qrId})`, date: Utils.nowISO(), by: State.activeOperator.name });
+              identified.updatedAt = Utils.nowISO();
+              identified.updatedBy = State.activeOperator.name;
+              await DB.put('assets', identified);
+              await State.logActivity({ assetId: identified.id, qrId: identified.qrId, assetName: identified.name, type: 'Audit Verification', description: `Verified asset "${Assets.getDisplayName(identified)}" via QR scan.` });
+              UI.toast(`Audit verification logged for "${Assets.getDisplayName(identified)}".`, 'success');
+              this.renderView();
+            };
+          }
         },
 
         async startCamera() {
-          this.stop();
+          const errBox = document.getElementById('qr-cam-err');
+          if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            UI.toast('Camera API unavailable. Ensure you are using HTTPS or localhost.', 'error');
+            if (errBox) {
+              errBox.textContent = 'Camera API is unavailable in this browser or non-HTTPS context. Use Image Upload or Manual Entry.';
+              errBox.classList.remove('hidden');
+            }
             return;
           }
+
           try {
-            this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.facingMode } });
+            this.stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: this.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              audio: false
+            });
             const video = document.getElementById('qr-video');
             video.srcObject = this.stream;
             await video.play();
-            this.scanning = true;
-            const useNative = 'BarcodeDetector' in window;
-            this.updateCamUI(true, useNative ? 'Scanning with native BarcodeDetector API...' : 'Scanning with jsQR engine...');
 
-            const detector = useNative ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
-            const canvas = document.createElement('canvas');
+            video.classList.remove('hidden');
+            document.getElementById('qr-placeholder')?.classList.add('hidden');
+            document.getElementById('qr-reticle')?.classList.remove('hidden');
+            document.getElementById('btn-start-cam')?.classList.add('hidden');
+            document.getElementById('btn-stop-cam')?.classList.remove('hidden');
+
+            const track = this.stream.getVideoTracks()[0];
+            if (track && track.getCapabilities && track.getCapabilities().torch) {
+              document.getElementById('btn-toggle-torch')?.classList.remove('hidden');
+            }
+
+            if ('BarcodeDetector' in window) {
+              try { this.detector = new window.BarcodeDetector({ formats: ['qr_code'] }); }
+              catch (_) { this.detector = null; }
+            }
+
+            const canvas = document.getElementById('qr-canvas');
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
             const tick = async () => {
-              if (!this.scanning) return;
+              if (!this.stream) return;
               if (video.readyState === video.HAVE_ENOUGH_DATA) {
                 try {
-                  if (detector) {
-                    const codes = await detector.detect(video);
-                    if (codes.length && codes[0].rawValue) {
+                  if (this.detector) {
+                    const codes = await this.detector.detect(video);
+                    if (codes && codes.length && codes[0].rawValue) {
                       this.handleDetectedCode(codes[0].rawValue);
                       return;
                     }
@@ -2821,9 +2864,9 @@
                     canvas.height = video.videoHeight;
                     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
                     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    const code = window.jsQR(imgData.data, imgData.width, imgData.height);
-                    if (code && code.data) {
-                      this.handleDetectedCode(code.data);
+                    const qr = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+                    if (qr && qr.data) {
+                      this.handleDetectedCode(qr.data);
                       return;
                     }
                   }
@@ -2833,33 +2876,55 @@
             };
             this.rafId = requestAnimationFrame(tick);
           } catch (err) {
-            UI.toast(`Camera access failed: ${err.message || 'Permission denied'}`, 'error');
-            this.updateCamUI(false, `Camera error: ${err.message || 'Permission denied'}`);
+            this.stop();
+            if (errBox) {
+              errBox.textContent = `Camera error: ${err.message || 'Permission denied or camera unavailable.'}`;
+              errBox.classList.remove('hidden');
+            }
+          }
+        },
+
+        async toggleTorch() {
+          const track = this.stream?.getVideoTracks?.()[0];
+          if (!track) return;
+          try {
+            this.torchOn = !this.torchOn;
+            await track.applyConstraints({ advanced: [{ torch: this.torchOn }] });
+          } catch (_) {
+            UI.toast('Flashlight control is not supported on this device.', 'warning');
           }
         },
 
         decodeImageFile(file) {
-          if (!file) return;
-          if (typeof window.jsQR !== 'function') {
-            UI.toast('QR decoding library (jsQR) failed to load. Check internet connection.', 'error');
-            return;
-          }
           const reader = new FileReader();
           reader.onload = (ev) => {
             const img = new Image();
-            img.onload = () => {
+            img.onload = async () => {
               const canvas = document.createElement('canvas');
               canvas.width = img.width;
               canvas.height = img.height;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0);
-              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-              const code = window.jsQR(imgData.data, imgData.width, imgData.height);
-              if (code && code.data) {
-                this.handleDetectedCode(code.data);
-              } else {
-                UI.toast('No valid QR code could be decoded from this image.', 'error');
+
+              if ('BarcodeDetector' in window) {
+                try {
+                  const bd = new window.BarcodeDetector({ formats: ['qr_code'] });
+                  const found = await bd.detect(canvas);
+                  if (found && found.length && found[0].rawValue) {
+                    this.handleDetectedCode(found[0].rawValue);
+                    return;
+                  }
+                } catch (_) {}
               }
+              if (typeof window.jsQR === 'function') {
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const qr = window.jsQR(imgData.data, imgData.width, imgData.height);
+                if (qr && qr.data) {
+                  this.handleDetectedCode(qr.data);
+                  return;
+                }
+              }
+              UI.toast('No valid QR code could be detected in the uploaded image.', 'error');
             };
             img.src = ev.target.result;
           };
@@ -2867,94 +2932,206 @@
         },
 
         async handleDetectedCode(rawCode) {
-          const qrId = String(rawCode).trim();
-          if (!qrId) return;
-          const now = Date.now();
-          if (qrId === this.lastScanned && now - this.lastScanTime < 2500) return;
-          this.lastScanned = qrId;
-          this.lastScanTime = now;
-          this.playBeep();
+          const code = String(rawCode || '').trim();
+          if (!code) return;
           this.stop();
-          this.updateCamUI(false, `Detected QR Code: ${qrId}`);
+          this.playFeedback();
 
-          const existing = State.assets.find(a => a.qrId === qrId);
+          const existing = State.assets.find(a => (a.qrId || '').trim() === code);
           if (existing) {
             State.lastIdentifiedAssetId = existing.id;
             await State.logActivity({
               assetId: existing.id,
-              qrId: existing.qrId,
+              qrId: code,
               assetName: Assets.getDisplayName(existing),
               type: 'QR code scanned',
-              description: `Scanned existing asset "${Assets.getDisplayName(existing)}".`
+              description: `Identified existing asset "${Assets.getDisplayName(existing)}" (QR: ${code}).`
             });
             UI.toast(`Asset identified: ${Assets.getDisplayName(existing)}`, 'success');
             this.renderView();
           } else {
             State.lastIdentifiedAssetId = null;
             await State.logActivity({
-              qrId,
-              assetName: qrId,
+              qrId: code,
               type: 'QR code scanned',
-              description: `Scanned unregistered QR code "${qrId}". Auto-filled as Asset Name.`
+              description: `Unregistered QR "${code}" scanned — opened new asset registration.`
             });
-            if (Auth.canEditAssets()) {
-              UI.toast(`QR "${qrId}" captured as Asset Name.`, 'info');
-              State.editAssetId = null;
-              State.prefillQrId = qrId;
-              State.scannedFromQr = true;
-              App.navigate('add-asset');
-            } else {
-              UI.toast(`QR code "${qrId}" is not registered (Viewer role cannot create assets).`, 'warning');
+            if (!Auth.canEditAssets()) {
+              UI.toast(`QR "${code}" is not registered. Your role (${Auth.role()}) cannot create assets.`, 'warning');
+              this.renderView();
+              return;
             }
+            State.editAssetId = null;
+            State.prefillQrId = code;
+            State.scannedFromQr = true;
+            UI.toast(`New QR "${code}" detected — pre-filled as Asset Name.`, 'info');
+            App.navigate('add-asset');
           }
         },
 
-        renderQRCanvas(container, text, size = 150) {
+        renderQRCanvas(container, text, size = 160) {
+          if (!container) return;
           container.innerHTML = '';
-          if (typeof window.QRCode === 'undefined') {
-            container.innerHTML = `<div class="alert alert-warning">QRCode library unavailable offline. Code: ${Utils.esc(text)}</div>`;
+          if (typeof window.QRCode === 'undefined' || !window.QRCode.toCanvas) {
+            container.innerHTML = `<div class="alert alert-warning">QR generation library unavailable offline. QR Value: <strong class="font-mono">${Utils.esc(text)}</strong></div>`;
             return;
           }
           const canvas = document.createElement('canvas');
           container.appendChild(canvas);
-          window.QRCode.toCanvas(canvas, text, { width: size, margin: 1 }, (err) => {
-            if (err) container.textContent = 'QR Render Error';
+          window.QRCode.toCanvas(canvas, String(text), { width: size, margin: 1 }, (err) => {
+            if (err) container.innerHTML = `<div class="alert alert-danger">Failed to render QR code: ${Utils.esc(err.message)}</div>`;
           });
         },
 
-        printQRLabels(assetsList) {
-          const valid = assetsList.filter(a => a.qrId);
+        async printQRLabels(assetList) {
+          const valid = (assetList || []).filter(a => a.qrId && String(a.qrId).trim() !== '');
           if (!valid.length) {
-            UI.toast('None of the selected assets have a QR Code ID assigned.', 'warning');
+            UI.toast('Selected asset(s) have no QR Code ID assigned.', 'warning');
             return;
           }
-          const stage = document.getElementById('print-staging');
-          stage.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:12px;padding:12px"></div>`;
-          const grid = stage.firstChild;
-          valid.forEach(a => {
+          if (typeof window.QRCode === 'undefined' || !window.QRCode.toCanvas) {
+            UI.toast('QR generation library failed to load.', 'error');
+            return;
+          }
+          const staging = document.getElementById('print-staging');
+          staging.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:12px;padding:12px"></div>`;
+          const grid = staging.firstElementChild;
+          const sz = Number(State.settings.qrLabelSize) || 140;
+
+          for (const a of valid) {
             const card = document.createElement('div');
             card.className = 'qr-label-card';
             card.innerHTML = `
               <div class="lbl-brand">${Utils.esc(State.settings.appName || 'JKM EDIT')}</div>
-              <div class="lbl-canvas"></div>
+              <canvas></canvas>
               <div class="lbl-qr">${Utils.esc(a.qrId)}</div>
               ${State.settings.qrShowName !== false ? `<div class="lbl-name">${Utils.esc(Assets.getDisplayName(a))}</div>` : ''}
             `;
             grid.appendChild(card);
-            this.renderQRCanvas(card.querySelector('.lbl-canvas'), a.qrId, State.settings.qrLabelSize || 130);
-          });
+            await new Promise(resolve => window.QRCode.toCanvas(card.querySelector('canvas'), String(a.qrId), { width: sz, margin: 1 }, resolve));
+          }
+
           document.body.classList.add('print-labels-only');
-          setTimeout(() => {
-            window.print();
+          const cleanup = () => {
             document.body.classList.remove('print-labels-only');
-          }, 300);
+            window.removeEventListener('afterprint', cleanup);
+          };
+          window.addEventListener('afterprint', cleanup);
+          setTimeout(() => window.print(), 150);
         }
       };
 
       /* ------------------------------------------------------------------------
-         9. EXCEL IMPORT MODULE (SheetJS Guided Workflow)
+         9. EXCEL IMPORT MODULE (SheetJS Guided Workflow – Assets & Schema)
          ------------------------------------------------------------------------ */
       const ExcelImport = {
+        SCHEMA_HEADER_ALIASES: {
+          order: ['order', 'columnorder', 'colorder', 'sortorder', 'seq', 'sequence', 'position'],
+          id: ['internalid', 'columnid', 'fieldid', 'id', 'key', 'internalkey'],
+          name: ['columnname', 'fieldname', 'name', 'label', 'heading', 'title'],
+          type: ['fieldtype', 'columntype', 'datatype', 'type'],
+          required: ['required', 'mandatory', 'isrequired'],
+          visible: ['visible', 'isvisible', 'show', 'shown'],
+          archived: ['archived', 'isarchived', 'archive'],
+          options: ['options', 'dropdownoptions', 'choices', 'values', 'list'],
+          defaultValue: ['defaultvalue', 'default'],
+          placeholder: ['placeholder', 'hint'],
+          validation: ['validation', 'validationrule', 'validationrules', 'rule']
+        },
+
+        FIELD_TYPE_ALIASES: {
+          short_text: ['short_text', 'short text', 'text', 'string', 'single line', 'singleline'],
+          long_text: ['long_text', 'long text', 'textarea', 'multiline', 'paragraph', 'notes'],
+          number: ['number', 'integer', 'int', 'whole number'],
+          decimal: ['decimal', 'float', 'double', 'numeric'],
+          date: ['date', 'datetime', 'day'],
+          dropdown: ['dropdown', 'select', 'picklist', 'list', 'single select'],
+          multiselect: ['multiselect', 'multi-select dropdown', 'multi-select', 'multi select', 'multiple select'],
+          radio: ['radio', 'radio button', 'radiobutton'],
+          checkbox: ['checkbox', 'check', 'bool', 'boolean'],
+          currency: ['currency', 'money', 'amount', 'price', 'cost', 'inr', 'usd'],
+          email: ['email', 'e-mail', 'mail'],
+          phone: ['phone', 'phone number', 'mobile', 'tel', 'telephone', 'contact'],
+          url: ['url', 'link', 'website', 'web'],
+          yes_no: ['yes_no', 'yes / no', 'yes/no', 'yesno', 'y/n'],
+          auto_serial: ['auto_serial', 'automatic serial number', 'auto serial', 'serial', 'auto number', 'autonumber']
+        },
+
+        normKey(str) {
+          return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        },
+
+        normalizeFieldType(raw) {
+          const val = String(raw || '').trim().toLowerCase();
+          if (!val) return 'short_text';
+          for (const [canonical, aliases] of Object.entries(this.FIELD_TYPE_ALIASES)) {
+            if (aliases.includes(val) || this.normKey(canonical) === this.normKey(val)) {
+              return canonical;
+            }
+          }
+          const matched = FIELD_TYPES.find(t => t.value.toLowerCase() === val || t.label.toLowerCase() === val);
+          return matched ? matched.value : null;
+        },
+
+        parseBool(raw, defaultVal = false) {
+          if (raw === null || raw === undefined || String(raw).trim() === '') return defaultVal;
+          if (typeof raw === 'boolean') return raw;
+          const v = String(raw).trim().toLowerCase();
+          if (['yes', 'y', 'true', '1', 'required', 'visible', 'shown', 'archived', 'active', 'checked'].includes(v)) return true;
+          if (['no', 'n', 'false', '0', 'optional', 'hidden', 'inactive', 'unchecked'].includes(v)) return false;
+          return defaultVal;
+        },
+
+        parseNumericValue(raw) {
+          if (raw === null || raw === undefined || String(raw).trim() === '') return '';
+          if (typeof raw === 'number') return isNaN(raw) ? NaN : raw;
+          const cleaned = String(raw).trim().replace(/[₹$€£,\s]/g, '');
+          if (cleaned === '') return '';
+          const num = Number(cleaned);
+          return isNaN(num) ? NaN : num;
+        },
+
+        parseDateValue(raw) {
+          if (raw === null || raw === undefined || String(raw).trim() === '') return '';
+          if (raw instanceof Date && !isNaN(raw.getTime())) {
+            const y = raw.getFullYear();
+            const m = String(raw.getMonth() + 1).padStart(2, '0');
+            const d = String(raw.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+          }
+          if (typeof raw === 'number' && raw > 20000 && raw < 80000) {
+            const dt = new Date(Math.round((raw - 25569) * 86400 * 1000));
+            if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+          }
+          const s = String(raw).trim();
+          if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+          const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+          if (dmy) {
+            const a = Number(dmy[1]), b = Number(dmy[2]), y = Number(dmy[3]);
+            const day = a > 12 ? a : (b > 12 ? b : a);
+            const mon = a > 12 ? b : (b > 12 ? a : b);
+            if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
+              return `${y}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            }
+          }
+          const parsed = new Date(s);
+          if (!isNaN(parsed.getTime())) {
+            return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+          }
+          return null; // Invalid date
+        },
+
+        detectIsSchemaSheet(sheetName, headers) {
+          const normHeaders = headers.map(h => this.normKey(h));
+          const hasColName = normHeaders.some(h => this.SCHEMA_HEADER_ALIASES.name.includes(h));
+          const hasFieldType = normHeaders.some(h => this.SCHEMA_HEADER_ALIASES.type.includes(h));
+          const hasInternalId = normHeaders.some(h => this.SCHEMA_HEADER_ALIASES.id.includes(h));
+          if (/column.?config|schema/i.test(sheetName) && hasColName) return true;
+          if (hasColName && hasFieldType) return true;
+          if (hasColName && hasInternalId && normHeaders.some(h => this.SCHEMA_HEADER_ALIASES.required.includes(h) || this.SCHEMA_HEADER_ALIASES.options.includes(h))) return true;
+          return false;
+        },
+
         renderView() {
           if (!Auth.canImport()) {
             document.getElementById('content-area').innerHTML = `<div class="alert alert-warning">Only Administrators can import Excel workbooks.</div>`;
@@ -2967,19 +3144,33 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Import Fixed Asset Register from Excel / CSV</h2>
-                  <p class="card-subtitle">Supports .xlsx, .xls, and .csv with worksheet selection, column mapping, validation, and atomic commit.</p>
+                  <h2 class="card-title">Import from Excel / CSV (Asset Register &amp; Column Schema)</h2>
+                  <p class="card-subtitle">Supports .xlsx, .xls, and .csv for both <strong>Asset Records</strong> and <strong>Exported Column Schema</strong> updates.</p>
                 </div>
                 ${imp.workbook ? `<button class="btn btn-sm" id="imp-reset">Start Over</button>` : ''}
               </div>
               <div class="card-body">
                 ${!imp.workbook ? `
-                  <div class="form-group" style="max-width:460px">
-                    <label>Step 1: Upload Excel or CSV File</label>
+                  <div class="tabs mb-3">
+                    <button type="button" class="tab-btn ${imp.kind !== 'schema' ? 'active' : ''}" id="tab-kind-assets">Import Asset Register</button>
+                    <button type="button" class="tab-btn ${imp.kind === 'schema' ? 'active' : ''}" id="tab-kind-schema">Import Column Schema</button>
+                  </div>
+                  <div class="form-group" style="max-width:500px">
+                    <label>Step 1: Upload Excel or CSV File (${imp.kind === 'schema' ? 'Column Schema' : 'Asset Register'})</label>
                     <input type="file" id="imp-file" accept=".xlsx,.xls,.csv" />
-                    <span class="field-help">Existing records and column order are preserved. Never silently overwrites data.</span>
+                    <span class="field-help">
+                      ${imp.kind === 'schema'
+                        ? 'Upload a previously exported Column Configuration (.xlsx) with your changes, or any Excel sheet with Column Name and Field Type.'
+                        : 'Upload an Asset Register (.xlsx/.xls/.csv). Exported Schema files are also detected automatically.'}
+                    </span>
                   </div>
                 ` : `
+                  <!-- Switch Import Type -->
+                  <div class="tabs mb-3">
+                    <button type="button" class="tab-btn ${imp.kind !== 'schema' ? 'active' : ''}" id="tab-kind-assets">Asset Register Import</button>
+                    <button type="button" class="tab-btn ${imp.kind === 'schema' ? 'active' : ''}" id="tab-kind-schema">Column Schema Import</button>
+                  </div>
+
                   <!-- Step 2: Sheet & Header Row -->
                   <div class="form-grid mb-3">
                     <div class="form-group">
@@ -2990,94 +3181,248 @@
                       <label>Header Row Number</label>
                       <input type="number" id="imp-hrow" min="1" value="${imp.headerRow}" />
                     </div>
-                    <div class="form-group">
-                      <label>Import Mode</label>
-                      <select id="imp-mode">
-                        <option value="add" ${imp.mode === 'add' ? 'selected' : ''}>Add New Records Only</option>
-                        <option value="update" ${imp.mode === 'update' ? 'selected' : ''}>Update Existing Records</option>
-                        <option value="upsert" ${imp.mode === 'upsert' ? 'selected' : ''}>Add New &amp; Update Existing</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <!-- Step 3: Column Mapping -->
-                  <h3 class="card-title mb-2">Step 3: Map Excel Headings (${imp.rawRows.length} data rows detected)</h3>
-                  <div class="table-wrap mb-3">
-                    <table>
-                      <thead><tr><th>Excel Heading</th><th>Sample Value</th><th>Action</th><th>Target / New Column Type</th></tr></thead>
-                      <tbody>
-                        ${imp.headers.map((h, i) => {
-                          const m = imp.mapping[h] || { action: 'ignore', colId: '', newType: 'short_text' };
-                          const sample = imp.rawRows[0]?.[i] ?? '';
-                          return `
-                            <tr>
-                              <td><strong>${Utils.esc(h)}</strong></td>
-                              <td class="text-muted">${Utils.esc(sample)}</td>
-                              <td>
-                                <select class="map-act" data-h="${Utils.esc(h)}">
-                                  <option value="map" ${m.action === 'map' ? 'selected' : ''}>Map to Existing</option>
-                                  <option value="create" ${m.action === 'create' ? 'selected' : ''}>Create New Column</option>
-                                  <option value="ignore" ${m.action === 'ignore' ? 'selected' : ''}>Ignore</option>
-                                </select>
-                              </td>
-                              <td>
-                                ${m.action === 'map' ? `
-                                  <select class="map-target" data-h="${Utils.esc(h)}">
-                                    <option value="qrId" ${m.colId === 'qrId' ? 'selected' : ''}>QR Code ID (System)</option>
-                                    ${Columns.allNonArchived().map(c => `<option value="${c.id}" ${m.colId === c.id ? 'selected' : ''}>${Utils.esc(c.name)}</option>`).join('')}
-                                  </select>
-                                ` : m.action === 'create' ? `
-                                  <select class="map-newtype" data-h="${Utils.esc(h)}">
-                                    ${FIELD_TYPES.map(t => `<option value="${t.value}" ${m.newType === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
-                                  </select>
-                                ` : '<span class="text-muted">Ignored</span>'}
-                              </td>
-                            </tr>
-                          `;
-                        }).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div class="flex gap-2 mb-3">
-                    <button class="btn btn-primary" id="imp-validate">Step 4: Validate &amp; Preview Summary</button>
-                  </div>
-
-                  ${imp.validation ? `
-                    <div class="card" style="background:var(--surface-alt)">
-                      <div class="card-body">
-                        <h3 class="card-title mb-2">Pre-Import Validation Summary</h3>
-                        <div class="kpi-grid">
-                          <div class="kpi-card"><div class="kpi-label">New Records</div><div class="kpi-value" style="color:var(--success)">${imp.validation.toAdd.length}</div></div>
-                          <div class="kpi-card"><div class="kpi-label">Updated Records</div><div class="kpi-value" style="color:var(--primary)">${imp.validation.toUpdate.length}</div></div>
-                          <div class="kpi-card"><div class="kpi-label">Duplicates Skipped</div><div class="kpi-value" style="color:var(--warning)">${imp.validation.duplicates.length}</div></div>
-                          <div class="kpi-card"><div class="kpi-label">Rejected / Invalid</div><div class="kpi-value" style="color:var(--danger)">${imp.validation.rejected.length}</div></div>
-                        </div>
-                        <div class="flex gap-2 flex-wrap">
-                          <button class="btn btn-success btn-lg" id="imp-commit" ${(imp.validation.toAdd.length + imp.validation.toUpdate.length) === 0 ? 'disabled' : ''}>Confirm &amp; Commit Import</button>
-                          ${imp.validation.rejected.length ? `<button class="btn btn-danger" id="imp-dl-rej">Download Rejected Rows (.xlsx)</button>` : ''}
-                        </div>
+                    ${imp.kind !== 'schema' ? `
+                      <div class="form-group">
+                        <label>Import Mode</label>
+                        <select id="imp-mode">
+                          <option value="add" ${imp.mode === 'add' ? 'selected' : ''}>Add New Records Only</option>
+                          <option value="update" ${imp.mode === 'update' ? 'selected' : ''}>Update Existing Records</option>
+                          <option value="upsert" ${imp.mode === 'upsert' ? 'selected' : ''}>Add New &amp; Update Existing</option>
+                        </select>
                       </div>
-                    </div>
-                  ` : ''}
+                      <div class="form-group">
+                        <label>Match Existing Assets By</label>
+                        <select id="imp-match">
+                          <option value="auto" ${imp.matchCol === 'auto' ? 'selected' : ''}>Auto (QR Code ID or Internal ID)</option>
+                          <option value="qrId" ${imp.matchCol === 'qrId' ? 'selected' : ''}>QR Code ID</option>
+                          <option value="__id" ${imp.matchCol === '__id' ? 'selected' : ''}>Internal ID</option>
+                          ${Columns.allNonArchived().map(c => `<option value="${c.id}" ${imp.matchCol === c.id ? 'selected' : ''}>${Utils.esc(c.name)}</option>`).join('')}
+                        </select>
+                      </div>
+                    ` : ''}
+                  </div>
+
+                  ${imp.kind === 'schema' ? this.renderSchemaStepHTML(imp) : this.renderAssetsStepHTML(imp)}
                 `}
               </div>
             </div>
           `;
 
+          el.querySelector('#tab-kind-assets')?.addEventListener('click', () => {
+            imp.kind = 'assets';
+            imp.validation = null;
+            imp.schemaValidation = null;
+            if (imp.workbook) this.parseSheet(false);
+            this.renderView();
+          });
+          el.querySelector('#tab-kind-schema')?.addEventListener('click', () => {
+            imp.kind = 'schema';
+            imp.validation = null;
+            imp.schemaValidation = null;
+            if (imp.workbook) this.parseSheet(false);
+            this.renderView();
+          });
           el.querySelector('#imp-file')?.addEventListener('change', (e) => this.handleFile(e.target.files?.[0]));
-          el.querySelector('#imp-reset')?.addEventListener('click', () => { State.importState.workbook = null; State.importState.validation = null; this.renderView(); });
-          el.querySelector('#imp-sheet')?.addEventListener('change', (e) => { imp.sheetName = e.target.value; this.parseSheet(); this.renderView(); });
-          el.querySelector('#imp-hrow')?.addEventListener('change', (e) => { imp.headerRow = Math.max(1, Number(e.target.value) || 1); this.parseSheet(); this.renderView(); });
+          el.querySelector('#imp-reset')?.addEventListener('click', () => {
+            State.importState.workbook = null;
+            State.importState.validation = null;
+            State.importState.schemaValidation = null;
+            this.renderView();
+          });
+          el.querySelector('#imp-sheet')?.addEventListener('change', (e) => { imp.sheetName = e.target.value; this.parseSheet(true); this.renderView(); });
+          el.querySelector('#imp-hrow')?.addEventListener('change', (e) => { imp.headerRow = Math.max(1, Number(e.target.value) || 1); this.parseSheet(true); this.renderView(); });
           el.querySelector('#imp-mode')?.addEventListener('change', (e) => { imp.mode = e.target.value; imp.validation = null; this.renderView(); });
+          el.querySelector('#imp-match')?.addEventListener('change', (e) => { imp.matchCol = e.target.value; imp.validation = null; this.renderView(); });
+          el.querySelector('#imp-auto-opts')?.addEventListener('change', (e) => { imp.autoAddOptions = e.target.checked; imp.validation = null; });
 
-          el.querySelectorAll('.map-act').forEach(s => s.onchange = () => { imp.mapping[s.dataset.h].action = s.value; imp.validation = null; this.renderView(); });
+          el.querySelectorAll('.map-act').forEach(s => s.onchange = () => {
+            const m = imp.mapping[s.dataset.h];
+            m.action = s.value;
+            if (m.action === 'map' && !m.colId) {
+              m.colId = this.guessDefaultTarget(s.dataset.h);
+            }
+            imp.validation = null;
+            this.renderView();
+          });
           el.querySelectorAll('.map-target').forEach(s => s.onchange = () => { imp.mapping[s.dataset.h].colId = s.value; imp.validation = null; });
           el.querySelectorAll('.map-newtype').forEach(s => s.onchange = () => { imp.mapping[s.dataset.h].newType = s.value; imp.validation = null; });
 
           el.querySelector('#imp-validate')?.addEventListener('click', () => { this.runValidation(); this.renderView(); });
           el.querySelector('#imp-commit')?.addEventListener('click', () => this.commitImport());
           el.querySelector('#imp-dl-rej')?.addEventListener('click', () => this.downloadRejected());
+          el.querySelector('#imp-schema-commit')?.addEventListener('click', () => this.commitSchemaImport());
+          el.querySelector('#imp-schema-dl-rej')?.addEventListener('click', () => this.downloadSchemaRejected());
+        },
+
+        renderSchemaStepHTML(imp) {
+          const sv = imp.schemaValidation;
+          if (!sv) return `<div class="alert alert-info">Could not parse schema rows from this sheet. Verify the worksheet and header row number.</div>`;
+          return `
+            <div class="alert alert-info">
+              <div>
+                <strong>Column Schema Import Active:</strong> Existing columns matched by Internal ID or Name will be updated with your Excel changes. New rows will be created as new custom columns. Existing columns not in this sheet and all saved asset data are strictly preserved.
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card"><div class="kpi-label">New Columns</div><div class="kpi-value" style="color:var(--success)">${sv.toCreate.length}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Updated Columns</div><div class="kpi-value" style="color:var(--primary)">${sv.toUpdate.length}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Warnings</div><div class="kpi-value" style="color:var(--warning)">${sv.warnings.length}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Rejected / Invalid</div><div class="kpi-value" style="color:var(--danger)">${sv.rejected.length}</div></div>
+            </div>
+
+            <h3 class="card-title mb-2">Schema Preview (${sv.preview.length} rows)</h3>
+            <div class="table-wrap mb-3">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Row</th>
+                    <th>Action</th>
+                    <th>Order</th>
+                    <th>Internal ID</th>
+                    <th>Column Name</th>
+                    <th>Field Type</th>
+                    <th>Required</th>
+                    <th>Visible</th>
+                    <th>Archived</th>
+                    <th>Options</th>
+                    <th>Notes / Errors</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${sv.preview.map(item => `
+                    <tr>
+                      <td>${item.rowNum}</td>
+                      <td>
+                        <span class="badge ${item.status === 'create' ? 'badge-success' : item.status === 'update' ? 'badge-primary' : 'badge-danger'}">
+                          ${item.status === 'create' ? 'New Column' : item.status === 'update' ? 'Update' : 'Invalid'}
+                        </span>
+                      </td>
+                      <td>${item.col ? item.col.order + 1 : '—'}</td>
+                      <td class="font-mono text-sm">${Utils.esc(item.col?.id || '—')}</td>
+                      <td><strong>${Utils.esc(item.col?.name || item.rawName || '—')}</strong></td>
+                      <td>${Utils.esc(FIELD_TYPES.find(t => t.value === item.col?.type)?.label || item.rawType || '—')}</td>
+                      <td>${item.col ? (item.col.required ? 'Yes' : 'No') : '—'}</td>
+                      <td>${item.col ? (item.col.visible !== false ? 'Yes' : 'No') : '—'}</td>
+                      <td>${item.col ? (item.col.archived ? 'Yes' : 'No') : '—'}</td>
+                      <td class="text-sm">${Utils.esc((item.col?.options || []).join(', '))}</td>
+                      <td class="text-sm" style="color:${item.status === 'invalid' ? 'var(--danger)' : item.warning ? 'var(--warning)' : 'var(--text-muted)'}">
+                        ${Utils.esc(item.reason || item.warning || 'Ready')}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex gap-2 flex-wrap">
+              <button class="btn btn-success btn-lg" id="imp-schema-commit" ${(sv.toCreate.length + sv.toUpdate.length) === 0 ? 'disabled' : ''}>Confirm &amp; Apply Schema Changes</button>
+              ${sv.rejected.length ? `<button class="btn btn-danger" id="imp-schema-dl-rej">Download Rejected Rows (.xlsx)</button>` : ''}
+            </div>
+          `;
+        },
+
+        renderAssetsStepHTML(imp) {
+          const allCols = Columns.allNonArchived();
+          return `
+            <h3 class="card-title mb-2">Step 3: Map Excel Headings (${imp.rawRows.length} data rows detected)</h3>
+            <div class="table-wrap mb-3">
+              <table>
+                <thead><tr><th>Excel Heading</th><th>Sample Value</th><th>Action</th><th>Target / New Column Type</th></tr></thead>
+                <tbody>
+                  ${imp.headers.map((h, i) => {
+                    const m = imp.mapping[h] || { action: 'ignore', colId: '', newType: 'short_text' };
+                    const sample = imp.rawRows[0]?.[i] ?? '';
+                    const sampleStr = sample instanceof Date ? this.parseDateValue(sample) : sample;
+                    return `
+                      <tr>
+                        <td><strong>${Utils.esc(h)}</strong></td>
+                        <td class="text-muted">${Utils.esc(sampleStr)}</td>
+                        <td>
+                          <select class="map-act" data-h="${Utils.esc(h)}">
+                            <option value="map" ${m.action === 'map' ? 'selected' : ''}>Map to Existing</option>
+                            <option value="create" ${m.action === 'create' ? 'selected' : ''}>Create New Column</option>
+                            <option value="ignore" ${m.action === 'ignore' ? 'selected' : ''}>Ignore</option>
+                          </select>
+                        </td>
+                        <td>
+                          ${m.action === 'map' ? `
+                            <select class="map-target" data-h="${Utils.esc(h)}">
+                              <option value="__name" ${m.colId === '__name' ? 'selected' : ''}>Asset Name (Core)</option>
+                              <option value="qrId" ${m.colId === 'qrId' ? 'selected' : ''}>QR Code ID (Core)</option>
+                              <option value="__id" ${m.colId === '__id' ? 'selected' : ''}>Internal ID (System Match Key)</option>
+                              <option value="__status" ${m.colId === '__status' ? 'selected' : ''}>Record Status (Core)</option>
+                              ${allCols.map(c => `<option value="${c.id}" ${m.colId === c.id ? 'selected' : ''}>${Utils.esc(c.name)}</option>`).join('')}
+                            </select>
+                          ` : m.action === 'create' ? `
+                            <select class="map-newtype" data-h="${Utils.esc(h)}">
+                              ${FIELD_TYPES.map(t => `<option value="${t.value}" ${m.newType === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
+                            </select>
+                          ` : '<span class="text-muted">Ignored</span>'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <label class="flex items-center gap-2 mb-3 text-sm">
+              <input type="checkbox" id="imp-auto-opts" ${imp.autoAddOptions !== false ? 'checked' : ''} />
+              <span>Automatically add new dropdown/radio options found in Excel to the column's options list</span>
+            </label>
+
+            <div class="flex gap-2 mb-3">
+              <button class="btn btn-primary" id="imp-validate">Step 4: Validate &amp; Preview Summary</button>
+            </div>
+
+            ${imp.validation ? `
+              <div class="card" style="background:var(--surface-alt)">
+                <div class="card-body">
+                  <h3 class="card-title mb-2">Pre-Import Validation Summary</h3>
+                  <div class="kpi-grid">
+                    <div class="kpi-card"><div class="kpi-label">New Records</div><div class="kpi-value" style="color:var(--success)">${imp.validation.toAdd.length}</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Updated Records</div><div class="kpi-value" style="color:var(--primary)">${imp.validation.toUpdate.length}</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Duplicates Skipped</div><div class="kpi-value" style="color:var(--warning)">${imp.validation.duplicates.length}</div></div>
+                    <div class="kpi-card"><div class="kpi-label">Rejected / Invalid</div><div class="kpi-value" style="color:var(--danger)">${imp.validation.rejected.length}</div></div>
+                  </div>
+                  ${imp.validation.duplicates.length > 0 && imp.mode === 'add' ? `
+                    <div class="alert alert-warning">
+                      <strong>Tip:</strong> ${imp.validation.duplicates.length} existing record(s) were skipped because Import Mode is set to <em>Add New Records Only</em>. Switch Import Mode to <strong>Add New &amp; Update Existing</strong> or <strong>Update Existing Records</strong> above to apply your Excel edits.
+                    </div>
+                  ` : ''}
+                  ${imp.validation.rejected.length > 0 ? `
+                    <div class="mb-3">
+                      <div style="font-weight:700;font-size:13px;color:var(--danger);margin-bottom:6px">Rejected Row Details (showing up to 20):</div>
+                      <div class="table-wrap" style="background:var(--surface);border:1px solid var(--border);border-radius:6px">
+                        <table>
+                          <thead><tr><th>Excel Row #</th><th>Error Reason(s)</th></tr></thead>
+                          <tbody>
+                            ${imp.validation.rejected.slice(0, 20).map(r => `<tr><td>Row ${r.rowNum}</td><td style="color:var(--danger);white-space:normal">${Utils.esc(r.reasons)}</td></tr>`).join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ` : ''}
+                  <div class="flex gap-2 flex-wrap">
+                    <button class="btn btn-success btn-lg" id="imp-commit" ${(imp.validation.toAdd.length + imp.validation.toUpdate.length) === 0 ? 'disabled' : ''}>Confirm &amp; Commit Import</button>
+                    ${imp.validation.rejected.length ? `<button class="btn btn-danger" id="imp-dl-rej">Download Rejected Rows (.xlsx)</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          `;
+        },
+
+        guessDefaultTarget(h) {
+          const clean = h.replace(/\s*\(Archived\)\s*$/i, '').trim();
+          if (/^internal.?id$/i.test(clean)) return '__id';
+          if (/^asset.?name$/i.test(clean)) return '__name';
+          if (/^qr.?code|^qr.?id$/i.test(clean)) return 'qrId';
+          if (/^(record.?)?status$/i.test(clean)) return '__status';
+          const existingCols = Columns.allNonArchived();
+          const match = existingCols.find(c => c.name.toLowerCase() === clean.toLowerCase() || c.id === Utils.slug(clean));
+          return match ? match.id : '__name';
         },
 
         handleFile(file) {
@@ -3095,7 +3440,8 @@
               State.importState.sheetName = wb.SheetNames[0];
               State.importState.headerRow = 1;
               State.importState.validation = null;
-              this.parseSheet();
+              State.importState.schemaValidation = null;
+              this.parseSheet(true);
               this.renderView();
             } catch (err) {
               UI.toast(`Failed to parse Excel file: ${err.message}`, 'error');
@@ -3104,20 +3450,50 @@
           reader.readAsArrayBuffer(file);
         },
 
-        parseSheet() {
+        parseSheet(autoDetectKind = true) {
           const imp = State.importState;
           const ws = imp.workbook.Sheets[imp.sheetName];
           const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
           const hIdx = Math.max(0, imp.headerRow - 1);
           imp.headers = (rows[hIdx] || []).map((h, i) => String(h || `Column_${i + 1}`).trim());
-          imp.rawRows = rows.slice(hIdx + 1).filter(r => r.some(cell => String(cell).trim() !== ''));
+          imp.rawRows = rows.slice(hIdx + 1).filter(r => r.some(cell => cell !== null && cell !== undefined && String(cell).trim() !== ''));
+          imp.validation = null;
+          imp.schemaValidation = null;
+
+          if (autoDetectKind) {
+            if (this.detectIsSchemaSheet(imp.sheetName, imp.headers)) {
+              imp.kind = 'schema';
+              UI.toast('Detected Column Schema Excel file. Review your changes below.', 'info');
+            } else {
+              imp.kind = 'assets';
+            }
+          }
+
+          if (imp.kind === 'schema') {
+            this.runSchemaValidation();
+            return;
+          }
+
           imp.mapping = {};
           const existingCols = Columns.allNonArchived();
+          const nameCol = Assets.getNameColumn();
           imp.headers.forEach(h => {
-            if (/^qr.?code|^qr.?id$/i.test(h)) {
+            const clean = h.replace(/\s*\(Archived\)\s*$/i, '').trim();
+            if (/^(created.?by|created.?date|last.?updated.?by|last.?updated.?date)$/i.test(clean)) {
+              imp.mapping[h] = { action: 'ignore', colId: '', newType: 'short_text' };
+            } else if (/^internal.?id$/i.test(clean)) {
+              imp.mapping[h] = { action: 'map', colId: '__id', newType: 'short_text' };
+            } else if (/^asset.?name$/i.test(clean)) {
+              imp.mapping[h] = { action: 'map', colId: '__name', newType: 'short_text' };
+            } else if (/^qr.?code|^qr.?id$/i.test(clean)) {
               imp.mapping[h] = { action: 'map', colId: 'qrId', newType: 'short_text' };
+            } else if (/^(record.?)?status$/i.test(clean)) {
+              imp.mapping[h] = { action: 'map', colId: '__status', newType: 'short_text' };
             } else {
-              const match = existingCols.find(c => c.name.toLowerCase() === h.toLowerCase() || c.id === Utils.slug(h));
+              const match = existingCols.find(c =>
+                (!nameCol || c.id !== nameCol.id) &&
+                (c.name.toLowerCase() === clean.toLowerCase() || c.id === Utils.slug(clean))
+              );
               imp.mapping[h] = match
                 ? { action: 'map', colId: match.id, newType: match.type }
                 : { action: 'create', colId: '', newType: 'short_text' };
@@ -3125,72 +3501,301 @@
           });
         },
 
+        runSchemaValidation() {
+          const imp = State.importState;
+          const findIdx = (field) => imp.headers.findIndex(h => this.SCHEMA_HEADER_ALIASES[field].includes(this.normKey(h)));
+          const idx = {
+            order: findIdx('order'),
+            id: findIdx('id'),
+            name: findIdx('name'),
+            type: findIdx('type'),
+            required: findIdx('required'),
+            visible: findIdx('visible'),
+            archived: findIdx('archived'),
+            options: findIdx('options'),
+            defaultValue: findIdx('defaultValue'),
+            placeholder: findIdx('placeholder'),
+            validation: findIdx('validation')
+          };
+
+          const toCreate = [], toUpdate = [], warnings = [], rejected = [], preview = [];
+          const seenIds = new Set();
+
+          imp.rawRows.forEach((row, rIdx) => {
+            const rowNum = rIdx + imp.headerRow + 1;
+            const get = (k) => idx[k] >= 0 ? row[idx[k]] : undefined;
+            const rawName = String(get('name') ?? '').trim();
+            const rawId = String(get('id') ?? '').trim();
+            const rawType = String(get('type') ?? '').trim();
+
+            if (!rawName) {
+              const reason = 'Missing required Column Name.';
+              rejected.push({ rowNum, row, reasons: reason });
+              preview.push({ rowNum, status: 'invalid', rawName, rawType, reason });
+              return;
+            }
+
+            const type = this.normalizeFieldType(rawType);
+            if (!type) {
+              const reason = `Unsupported Field Type "${rawType}". Use one of: ${FIELD_TYPES.map(t => t.label).join(', ')}.`;
+              rejected.push({ rowNum, row, reasons: reason });
+              preview.push({ rowNum, status: 'invalid', rawName, rawType, reason });
+              return;
+            }
+
+            // Match existing column by exact ID, slugified ID, or case-insensitive Name
+            const existing = (rawId && State.columns.find(c => c.id === rawId || c.id === Utils.slug(rawId)))
+              || State.columns.find(c => c.name.toLowerCase() === rawName.toLowerCase());
+
+            const id = existing ? existing.id : (rawId ? Utils.slug(rawId) : Utils.slug(rawName));
+
+            if (seenIds.has(id)) {
+              const reason = `Duplicate column Internal ID "${id}" in Excel sheet.`;
+              rejected.push({ rowNum, row, reasons: reason });
+              preview.push({ rowNum, status: 'invalid', rawName, rawType, reason });
+              return;
+            }
+            seenIds.add(id);
+
+            const rawOrder = get('order');
+            const parsedOrder = (rawOrder !== undefined && String(rawOrder).trim() !== '' && !isNaN(Number(rawOrder)))
+              ? Number(rawOrder)
+              : null;
+
+            const rawOpts = get('options');
+            const options = ['dropdown', 'multiselect', 'radio'].includes(type)
+              ? (rawOpts !== undefined
+                ? [...new Set(String(rawOpts).split(/[,;\n]+/).map(s => s.trim()).filter(Boolean))]
+                : (existing?.options || []))
+              : [];
+
+            const colObj = {
+              id,
+              name: rawName,
+              type,
+              required: idx.required >= 0 ? this.parseBool(get('required'), false) : (existing ? !!existing.required : false),
+              visible: idx.visible >= 0 ? this.parseBool(get('visible'), true) : (existing ? existing.visible !== false : true),
+              archived: idx.archived >= 0 ? this.parseBool(get('archived'), false) : (existing ? !!existing.archived : false),
+              options,
+              defaultValue: idx.defaultValue >= 0 ? String(get('defaultValue') ?? '').trim() : (existing?.defaultValue || ''),
+              placeholder: idx.placeholder >= 0 ? String(get('placeholder') ?? '').trim() : (existing?.placeholder || ''),
+              validation: idx.validation >= 0 ? String(get('validation') ?? '').trim() : (existing?.validation || ''),
+              order: parsedOrder !== null ? parsedOrder : (existing ? existing.order : State.columns.length + rIdx),
+              _excelOrder: parsedOrder !== null ? parsedOrder : (rIdx + 1)
+            };
+
+            let warning = '';
+            if (existing && existing.type !== type && Columns.isColumnUsed(existing.id)) {
+              warning = `Type changed (${existing.type} → ${type}) on column with saved data. Existing asset values will be preserved.`;
+              warnings.push({ rowNum, warning });
+            }
+
+            if (existing) {
+              toUpdate.push(colObj);
+              preview.push({ rowNum, status: 'update', col: colObj, warning });
+            } else {
+              toCreate.push(colObj);
+              preview.push({ rowNum, status: 'create', col: colObj, warning });
+            }
+          });
+
+          imp.schemaValidation = { toCreate, toUpdate, warnings, rejected, preview };
+        },
+
+        async commitSchemaImport() {
+          const sv = State.importState.schemaValidation;
+          if (!sv) return;
+          try {
+            const incoming = [...sv.toUpdate, ...sv.toCreate];
+            const byId = new Map(State.columns.map(c => [c.id, { ...c }]));
+            incoming.forEach(c => {
+              const { _excelOrder, ...cleanCol } = c;
+              byId.set(cleanCol.id, { ...cleanCol, _sortKey: _excelOrder });
+            });
+
+            // Re-sequence order cleanly according to Excel order for imported columns, followed by any untouched columns
+            const merged = Array.from(byId.values()).sort((a, b) => {
+              const oa = a._sortKey !== undefined ? a._sortKey : (10000 + (a.order ?? 0));
+              const ob = b._sortKey !== undefined ? b._sortKey : (10000 + (b.order ?? 0));
+              return oa - ob;
+            }).map((c, i) => {
+              const { _sortKey, ...finalCol } = c;
+              return { ...finalCol, order: i };
+            });
+
+            await DB.bulkPut('columns', merged);
+            await State.loadAll();
+            await State.logActivity({
+              type: 'Column schema imported',
+              description: `Applied schema Excel: ${sv.toCreate.length} new column(s), ${sv.toUpdate.length} updated column(s).`
+            });
+            UI.toast(`Schema updated: ${sv.toCreate.length} created, ${sv.toUpdate.length} updated.`, 'success');
+            State.importState.workbook = null;
+            State.importState.schemaValidation = null;
+            App.navigate('columns');
+          } catch (err) {
+            UI.toast(`Schema import failed: ${err.message}`, 'error');
+          }
+        },
+
+        downloadSchemaRejected() {
+          const imp = State.importState;
+          if (!imp.schemaValidation?.rejected.length || typeof window.XLSX === 'undefined') return;
+          const rows = [
+            ['Row #', ...imp.headers, 'Error Reasons'],
+            ...imp.schemaValidation.rejected.map(r => [r.rowNum, ...r.row, r.reasons])
+          ];
+          const ws = window.XLSX.utils.aoa_to_sheet(rows);
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Rejected_Schema_Rows');
+          window.XLSX.writeFile(wb, Utils.timestampFilename('JKM_EDIT_Rejected_Schema', 'xlsx'));
+        },
+
         runValidation() {
           const imp = State.importState;
           const toAdd = [], toUpdate = [], duplicates = [], rejected = [];
+          const newOptionsByCol = {};
           const seenQrs = new Set();
           const existingByQr = new Map(State.assets.filter(a => a.qrId).map(a => [a.qrId, a]));
+          const existingById = new Map(State.assets.map(a => [a.id, a]));
+          const nameCol = Assets.getNameColumn();
 
           imp.rawRows.forEach((row, idx) => {
             const reasons = [];
+            let internalId = '';
+            let assetName = '';
             let qrId = '';
+            let status = '';
             const data = {};
 
             imp.headers.forEach((h, colIdx) => {
               const m = imp.mapping[h];
               if (!m || m.action === 'ignore') return;
-              let val = row[colIdx];
-              if (val instanceof Date) val = val.toISOString().slice(0, 10);
-              val = val === null || val === undefined ? '' : String(val).trim();
+              const rawCell = row[colIdx];
+              let strVal = rawCell === null || rawCell === undefined ? '' : (rawCell instanceof Date ? this.parseDateValue(rawCell) : String(rawCell).trim());
 
-              if (m.action === 'map' && m.colId === 'qrId') {
-                qrId = val;
+              if (m.action === 'map' && m.colId === '__id') {
+                internalId = strVal;
+              } else if (m.action === 'map' && m.colId === '__name') {
+                assetName = strVal;
+              } else if (m.action === 'map' && m.colId === 'qrId') {
+                qrId = strVal;
+              } else if (m.action === 'map' && m.colId === '__status') {
+                status = strVal;
               } else {
                 const targetId = m.action === 'map' ? m.colId : Utils.slug(h);
+                if (!targetId) return;
                 const colDef = State.columns.find(c => c.id === targetId);
-                if (colDef && val !== '') {
-                  if (['number', 'decimal', 'currency'].includes(colDef.type) && isNaN(Number(val))) {
-                    reasons.push(`Invalid numeric value in "${colDef.name}": ${val}`);
+                const fieldType = colDef ? colDef.type : (m.newType || 'short_text');
+
+                if (strVal !== '') {
+                  if (['number', 'decimal', 'currency'].includes(fieldType)) {
+                    const num = this.parseNumericValue(rawCell);
+                    if (isNaN(num)) {
+                      reasons.push(`Invalid numeric value in "${colDef?.name || h}": "${strVal}"`);
+                    } else {
+                      data[targetId] = String(num);
+                    }
+                  } else if (fieldType === 'date') {
+                    const dt = this.parseDateValue(rawCell);
+                    if (dt === null) {
+                      reasons.push(`Invalid date in "${colDef?.name || h}": "${strVal}"`);
+                    } else {
+                      data[targetId] = dt;
+                    }
+                  } else if (fieldType === 'checkbox') {
+                    data[targetId] = this.parseBool(rawCell, false);
+                  } else if (fieldType === 'yes_no') {
+                    const b = this.parseBool(rawCell, null);
+                    data[targetId] = b === true ? 'Yes' : b === false ? 'No' : strVal;
+                  } else if (fieldType === 'multiselect') {
+                    const arr = strVal.split(/[,;]+/).map(s => s.trim()).filter(Boolean);
+                    data[targetId] = arr;
+                    if (colDef && imp.autoAddOptions !== false) {
+                      arr.forEach(opt => {
+                        if (!(colDef.options || []).includes(opt)) {
+                          newOptionsByCol[colDef.id] = newOptionsByCol[colDef.id] || new Set();
+                          newOptionsByCol[colDef.id].add(opt);
+                        }
+                      });
+                    }
+                  } else if (['dropdown', 'radio'].includes(fieldType)) {
+                    data[targetId] = strVal;
+                    if (colDef && (colDef.options || []).length > 0 && !colDef.options.includes(strVal)) {
+                      if (imp.autoAddOptions !== false) {
+                        newOptionsByCol[colDef.id] = newOptionsByCol[colDef.id] || new Set();
+                        newOptionsByCol[colDef.id].add(strVal);
+                      } else {
+                        reasons.push(`Invalid dropdown value "${strVal}" in "${colDef.name}"`);
+                      }
+                    }
+                  } else {
+                    data[targetId] = strVal;
                   }
+                } else {
+                  data[targetId] = fieldType === 'multiselect' ? [] : (fieldType === 'checkbox' ? false : '');
                 }
-                data[targetId] = val;
               }
             });
 
-            // Required column check
-            Columns.active().forEach(c => {
-              if (c.required && (!data[c.id] || String(data[c.id]).trim() === '')) {
-                reasons.push(`Missing required field "${c.name}"`);
-              }
-            });
+            if (nameCol && assetName) data[nameCol.id] = assetName;
+            if (!assetName && nameCol && data[nameCol.id]) assetName = String(data[nameCol.id]).trim();
 
+            // Match existing record
+            let existing = null;
+            if (imp.matchCol === '__id' && internalId) {
+              existing = existingById.get(internalId) || null;
+            } else if (imp.matchCol === 'qrId' && qrId) {
+              existing = existingByQr.get(qrId) || null;
+            } else if (imp.matchCol === 'auto') {
+              existing = (qrId && existingByQr.get(qrId)) || (internalId && existingById.get(internalId)) || null;
+            } else if (imp.matchCol && data[imp.matchCol]) {
+              const mv = String(data[imp.matchCol]).trim();
+              existing = State.assets.find(a => String(a.data?.[imp.matchCol] ?? '').trim() === mv) || null;
+            }
+
+            // Duplicate QR check within file and against other existing assets
             if (qrId && seenQrs.has(qrId)) {
               reasons.push(`Duplicate QR ID "${qrId}" within import file`);
             }
             if (qrId) seenQrs.add(qrId);
+            if (qrId && existingByQr.has(qrId) && (!existing || existingByQr.get(qrId).id !== existing.id)) {
+              reasons.push(`QR ID "${qrId}" is already assigned to another asset`);
+            }
+
+            // Required column check (skip custom asset_name if core assetName is provided)
+            Columns.active().forEach(c => {
+              if (nameCol && c.id === nameCol.id && (assetName || qrId || existing?.name)) return;
+              if (c.required) {
+                const candidate = data[c.id] !== undefined ? data[c.id] : existing?.data?.[c.id];
+                const empty = Array.isArray(candidate) ? candidate.length === 0 : (candidate === undefined || candidate === null || String(candidate).trim() === '' || candidate === false);
+                if (empty) {
+                  reasons.push(`Missing required field "${c.name}"`);
+                }
+              }
+            });
 
             if (reasons.length) {
               rejected.push({ rowNum: idx + imp.headerRow + 1, row, reasons: reasons.join('; ') });
               return;
             }
 
-            const existing = qrId ? existingByQr.get(qrId) : null;
             if (existing) {
               if (imp.mode === 'add') {
-                duplicates.push({ rowNum: idx + imp.headerRow + 1, qrId });
+                duplicates.push({ rowNum: idx + imp.headerRow + 1, qrId: qrId || existing.id });
               } else {
-                toUpdate.push({ existing, qrId, data });
+                toUpdate.push({ existing, name: assetName, qrId, status, data });
               }
             } else {
               if (imp.mode === 'update') {
-                rejected.push({ rowNum: idx + imp.headerRow + 1, row, reasons: 'No matching QR ID found to update' });
+                rejected.push({ rowNum: idx + imp.headerRow + 1, row, reasons: 'No matching existing asset found to update' });
               } else {
-                toAdd.push({ qrId, data });
+                toAdd.push({ name: assetName || qrId || 'Unnamed Asset', qrId, status: status || 'Active', data });
               }
             }
           });
 
-          imp.validation = { toAdd, toUpdate, duplicates, rejected };
+          imp.validation = { toAdd, toUpdate, duplicates, rejected, newOptionsByCol };
         },
 
         async commitImport() {
@@ -3212,8 +3817,19 @@
                 }
               }
             });
-            if (newCols.length) {
-              await DB.bulkPut('columns', newCols);
+
+            // 1b. Auto-add new dropdown options if enabled
+            const updatedCols = [];
+            Object.entries(imp.validation.newOptionsByCol || {}).forEach(([colId, optSet]) => {
+              const col = State.columns.find(c => c.id === colId);
+              if (col && optSet.size > 0) {
+                col.options = [...new Set([...(col.options || []), ...Array.from(optSet)])];
+                updatedCols.push(col);
+              }
+            });
+
+            if (newCols.length || updatedCols.length) {
+              await DB.bulkPut('columns', [...newCols, ...updatedCols]);
               State.columns.push(...newCols);
             }
 
@@ -3224,7 +3840,11 @@
 
             imp.validation.toAdd.forEach(item => {
               batch.push({
-                id: Utils.uid('ast'), qrId: item.qrId, status: 'Active', data: item.data,
+                id: Utils.uid('ast'),
+                name: item.name,
+                qrId: item.qrId,
+                status: ['Active', 'Draft', 'Disposed'].includes(item.status) ? item.status : 'Active',
+                data: item.data,
                 photo: '', attachments: [], movements: [],
                 createdAt: now, updatedAt: now, createdBy: op, updatedBy: op
               });
@@ -3232,6 +3852,9 @@
             imp.validation.toUpdate.forEach(item => {
               batch.push({
                 ...item.existing,
+                name: item.name || item.existing.name,
+                qrId: item.qrId || item.existing.qrId,
+                status: ['Active', 'Draft', 'Disposed'].includes(item.status) ? item.status : (item.existing.status || 'Active'),
                 data: { ...(item.existing.data || {}), ...item.data },
                 updatedAt: now, updatedBy: op
               });
@@ -3332,7 +3955,9 @@
           if (typeof window.XLSX === 'undefined') { UI.toast('SheetJS library failed to load.', 'error'); return; }
           if (!list.length) { UI.toast('No asset records available to export.', 'warning'); return; }
 
-          const cols = includeArchived ? [...State.columns].sort((a, b) => a.order - b.order) : Columns.active();
+          const nameCol = Assets.getNameColumn();
+          const rawCols = includeArchived ? [...State.columns].sort((a, b) => a.order - b.order) : Columns.active();
+          const cols = rawCols.filter(c => !nameCol || c.id !== nameCol.id);
           const headers = ['Internal ID', 'Asset Name', 'QR Code ID', 'Status', ...cols.map(c => c.archived ? `${c.name} (Archived)` : c.name), 'Created By', 'Created Date', 'Last Updated By', 'Last Updated Date'];
           const rows = [headers];
 
@@ -3349,7 +3974,7 @@
           });
 
           const ws = window.XLSX.utils.aoa_to_sheet(rows);
-          ws['!cols'] = headers.map((h, i) => ({ wch: Math.min(40, Math.max(h.length + 4, ...rows.slice(1, 50).map(r => String(r[i] ?? '').length + 2))) }));
+          ws['!cols'] = headers.map((h, i) => ({ wch: Math.min(42, Math.max(h.length + 4, ...rows.slice(1, 200).map(r => String(r[i] ?? '').length + 2))) }));
           ws['!autofilter'] = { ref: window.XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: headers.length - 1 } }) };
           ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
 
@@ -3357,32 +3982,68 @@
           window.XLSX.utils.book_append_sheet(wb, ws, sheetLabel.slice(0, 31));
           const ext = State.settings.defaultExportFormat === 'csv' ? 'csv' : 'xlsx';
           window.XLSX.writeFile(wb, Utils.timestampFilename(`JKM_EDIT_${sheetLabel}`, ext));
-          await State.logActivity({ type: 'Excel file exported', description: `Exported ${list.length} assets (${sheetLabel}).` });
-          UI.toast(`Exported ${list.length} records.`, 'success');
+          await State.logActivity({ type: 'Excel file exported', description: `Exported ${list.length} asset(s) to ${ext.toUpperCase()} (${sheetLabel}).` });
+          UI.toast(`Exported ${list.length} asset record(s).`, 'success');
         },
 
         async exportActivities() {
+          if (!Auth.requirePerm(Auth.canExport(), 'export activity history')) return;
           if (typeof window.XLSX === 'undefined') { UI.toast('SheetJS unavailable.', 'error'); return; }
           if (!State.activities.length) { UI.toast('No activity records to export.', 'warning'); return; }
-          const headers = ['Activity ID', 'Date', 'Time', 'Activity Type', 'Asset ID', 'QR ID', 'Performed By', 'Description'];
-          const rows = [headers, ...State.activities.map(a => [a.id, a.date, a.time, a.type, a.assetId, a.qrId, a.performedBy, a.description])];
+
+          const headers = ['Activity ID', 'Date', 'Time', 'Activity Type', 'Asset ID', 'QR Code ID', 'Performed By', 'Description', 'Previous Value', 'Updated Value'];
+          const rows = [
+            headers,
+            ...State.activities.map(a => [a.id, a.date, a.time, a.type, a.assetId || '', a.qrId || '', a.performedBy || '', a.description || '', a.prevValue || '', a.newValue || ''])
+          ];
           const ws = window.XLSX.utils.aoa_to_sheet(rows);
-          ws['!cols'] = headers.map(h => ({ wch: Math.max(16, h.length + 4) }));
+          ws['!cols'] = headers.map((h, i) => ({ wch: Math.min(45, Math.max(h.length + 4, ...rows.slice(1, 200).map(r => String(r[i] ?? '').length + 2))) }));
+          ws['!autofilter'] = { ref: window.XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: headers.length - 1 } }) };
+          ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+
           const wb = window.XLSX.utils.book_new();
-          window.XLSX.utils.book_append_sheet(wb, ws, 'Audit_Activity_Log');
-          window.XLSX.writeFile(wb, Utils.timestampFilename('JKM_EDIT_Audit_Activity', 'xlsx'));
-          UI.toast('Exported Activity History.', 'success');
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Audit_Activity_History');
+          window.XLSX.writeFile(wb, Utils.timestampFilename('JKM_EDIT_Audit_History', 'xlsx'));
+          await State.logActivity({ type: 'Excel file exported', description: `Exported ${State.activities.length} audit activity log entries.` });
+          UI.toast('Exported Audit Activity History.', 'success');
         },
 
-        exportColumns() {
+        async exportColumns() {
           if (typeof window.XLSX === 'undefined') { UI.toast('SheetJS unavailable.', 'error'); return; }
           if (!State.columns.length) { UI.toast('No columns configured.', 'warning'); return; }
-          const headers = ['Order', 'Internal ID', 'Column Name', 'Field Type', 'Required', 'Visible', 'Archived', 'Options'];
-          const rows = [headers, ...State.columns.map(c => [c.order, c.id, c.name, c.type, c.required ? 'Yes' : 'No', c.visible !== false ? 'Yes' : 'No', c.archived ? 'Yes' : 'No', (c.options || []).join(', ')])];
+          const sorted = [...State.columns].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          const headers = ['Order', 'Internal ID', 'Column Name', 'Field Type', 'Required', 'Visible', 'Archived', 'Options', 'Default Value', 'Placeholder', 'Validation'];
+          const rows = [
+            headers,
+            ...sorted.map((c, idx) => [
+              idx + 1,
+              c.id,
+              c.name,
+              FIELD_TYPES.find(t => t.value === c.type)?.label || c.type,
+              c.required ? 'Yes' : 'No',
+              c.visible !== false ? 'Yes' : 'No',
+              c.archived ? 'Yes' : 'No',
+              (c.options || []).join(', '),
+              c.defaultValue || '',
+              c.placeholder || '',
+              c.validation || ''
+            ])
+          ];
           const ws = window.XLSX.utils.aoa_to_sheet(rows);
+          ws['!cols'] = headers.map((h, i) => ({ wch: Math.min(40, Math.max(h.length + 4, ...rows.slice(1).map(r => String(r[i] ?? '').length + 2))) }));
+          ws['!autofilter'] = { ref: window.XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: headers.length - 1 } }) };
+          ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+
           const wb = window.XLSX.utils.book_new();
           window.XLSX.utils.book_append_sheet(wb, ws, 'Column_Configuration');
+
+          const refRows = [['Supported Field Type', 'Internal Code'], ...FIELD_TYPES.map(t => [t.label, t.value])];
+          const refWs = window.XLSX.utils.aoa_to_sheet(refRows);
+          refWs['!cols'] = [{ wch: 28 }, { wch: 18 }];
+          window.XLSX.utils.book_append_sheet(wb, refWs, 'Field_Types_Reference');
+
           window.XLSX.writeFile(wb, Utils.timestampFilename('JKM_EDIT_Columns', 'xlsx'));
+          await State.logActivity({ type: 'Excel file exported', description: `Exported Column Configuration schema (${sorted.length} columns).` });
           UI.toast('Exported Column Configuration.', 'success');
         }
       };
