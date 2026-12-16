@@ -1,0 +1,2638 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free QR Code and Barcode Generator Online – Custom QR with Logo | JKM EDIT</title>
+  <meta name="description" content="Create free QR codes and barcodes online with custom colours, company logos, images, frames and multiple barcode formats. Download in PNG, SVG and PDF." />
+  <meta name="author" content="JKM Edit" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://jkmedit.in/utilities/qr-barcode-generator.html" />
+  <meta name="theme-color" content="#0047AB" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="JKM Edit" />
+  <meta property="og:title" content="Free QR Code and Barcode Generator Online – Custom QR with Logo | JKM EDIT" />
+  <meta property="og:description" content="Create free QR codes and barcodes online with custom colours, company logos, images, frames and multiple barcode formats. Download in PNG, SVG and PDF." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://jkmedit.in/#website",
+        "url": "https://jkmedit.in/",
+        "name": "JKM Edit",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "WebApplication",
+        "name": "JKM EDIT QR Code & Barcode Generator",
+        "url": "https://jkmedit.in/utilities/qr-barcode-generator.html",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+      }
+    ]
+  }
+  </script>
+
+  <!-- Client-side Generator & Scanner Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.12.3/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0066cc;
+      --primary-hover: #0047ab;
+      --corporate-blue: #0047ab;
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-alt: #f8faff;
+      --text-main: #1d1d1f;
+      --text-sub: #515154;
+      --border: #d2d2d7;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.08);
+      --danger: #dc2626;
+      --success: #047857;
+      --warn: #b45309;
+      --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    [data-theme="dark"] {
+      --primary: #3b9eff;
+      --primary-hover: #60b0ff;
+      --corporate-blue: #3b9eff;
+      --bg: #111215;
+      --surface: #1c1e24;
+      --surface-alt: #252830;
+      --text-main: #f5f5f7;
+      --text-sub: #a1a1a6;
+      --border: #333640;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .skip-link {
+      position: absolute; top: -100px; left: 16px; background: var(--corporate-blue); color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-weight: 600; text-decoration: none; z-index: 9999;
+    }
+    .skip-link:focus { top: 16px; }
+    :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+    #main-workspace { overflow-anchor: none; }
+
+    /* Header */
+    .jkm-header {
+      position: sticky; top: 0; z-index: 50; height: 76px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; background: var(--surface);
+      border-bottom: 3px solid var(--corporate-blue); box-shadow: var(--shadow-sm);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--text-main); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+    .brand-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 8px; background: var(--corporate-blue);
+      color: #fff; font-size: 14px; font-weight: 800; letter-spacing: -0.02em;
+    }
+    .nav-list { display: flex; list-style: none; gap: 8px; margin: 0; padding: 0; align-items: center; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: transparent; color: var(--text-main);
+      font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
+      transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+    }
+    .nav-pill:hover { border-color: var(--corporate-blue); background: var(--surface-alt); color: var(--corporate-blue); }
+    .nav-item { position: relative; }
+    .mega-menu {
+      position: fixed; top: 76px; left: 0; width: 100%; background: var(--surface);
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-md);
+      padding: 28px 24px; display: flex; justify-content: center; z-index: 50;
+      opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.15s, visibility 0.15s;
+    }
+    .nav-item:hover .mega-menu, .nav-item:focus-within .mega-menu, .mega-menu.open {
+      opacity: 1; visibility: visible; pointer-events: auto;
+    }
+    .mega-grid { width: 100%; max-width: 1200px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .mega-grid a {
+      padding: 10px 14px; border-radius: 8px; text-decoration: none; color: var(--text-sub); font-weight: 500; font-size: 14px;
+    }
+    .mega-grid a:hover { background: var(--surface-alt); color: var(--corporate-blue); }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--border);
+      background: var(--surface-alt); color: var(--text-main); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .icon-btn:hover { border-color: var(--corporate-blue); }
+    .mobile-toggle { display: none; }
+    .mobile-menu {
+      position: fixed; top: 76px; left: 0; width: 100%; height: calc(100vh - 76px);
+      background: var(--surface); z-index: 50; padding: 20px; display: none; flex-direction: column; gap: 8px; overflow-y: auto;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu > a, .mobile-menu > button {
+      padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);
+      background: transparent; color: var(--text-main); text-align: left; text-decoration: none; font-size: 16px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .mobile-sub { display: flex; flex-direction: column; gap: 4px; padding-left: 16px; }
+    .mobile-sub a { padding: 8px 12px; border-radius: 8px; font-size: 14px; color: var(--text-sub); text-decoration: none; }
+    .mobile-sub a:hover { background: var(--surface-alt); color: var(--corporate-blue); }
+
+    /* Hero & Tabs */
+    .hero { background: var(--surface); border-bottom: 1px solid var(--border); padding: 28px 20px; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    .breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--text-sub); margin-bottom: 12px; }
+    .breadcrumb a { color: var(--text-sub); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--primary); }
+    .hero h1 { font-size: clamp(1.5rem, 3.2vw, 2.25rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; max-width: 768px; }
+    .hero p { margin: 8px 0 0; max-width: 768px; font-size: 15.5px; color: var(--text-sub); }
+    .tabs-bar { background: rgba(255, 255, 255, 0.7); border-bottom: 1px solid var(--border); padding: 12px 20px; }
+    [data-theme="dark"] .tabs-bar { background: rgba(28, 30, 36, 0.7); }
+    .tabs-list { max-width: 1280px; margin: 0 auto; display: flex; gap: 8px; overflow-x: auto; }
+    .tab-btn {
+      flex-shrink: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-main);
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .tab-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .tab-btn:hover { border-color: var(--primary); }
+    .tab-btn.active { background: var(--corporate-blue); border-color: var(--corporate-blue); color: #fff; box-shadow: var(--shadow-sm); }
+
+    /* Workspace Layout */
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 20px; min-height: 60vh; }
+    .grid-studio { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .card-pad { padding: 18px; }
+    .sticky-panel { position: sticky; top: 92px; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+    /* Controls & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-alt); font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--primary); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--corporate-blue); border-color: var(--corporate-blue); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-outline-primary { background: var(--surface); border-color: var(--corporate-blue); color: var(--corporate-blue); }
+    .btn-danger { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    [data-theme="dark"] .btn-danger { background: #3b1619; border-color: #7f1d1d; color: #fecaca; }
+    .choice-btn {
+      padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: transparent; text-align: left; font-size: 12px; font-weight: 600; cursor: pointer;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .choice-btn:hover { border-color: var(--primary); }
+    .choice-btn.active { border-color: var(--corporate-blue); background: var(--surface-alt); color: var(--corporate-blue); }
+    .cat-pill {
+      padding: 5px 10px; border-radius: 8px; border: none; background: var(--surface-alt);
+      color: var(--text-sub); font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--corporate-blue); color: #fff; }
+
+    label.field-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .input, select.input, textarea.input {
+      width: 100%; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 13px; color: var(--text-main);
+    }
+    .input:focus { outline: none; border-color: var(--primary); }
+    input[type="color"] { width: 46px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: transparent; cursor: pointer; }
+    input[type="range"] { width: 100%; accent-color: var(--corporate-blue); }
+
+    /* Accordion */
+    .acc-btn {
+      width: 100%; padding: 14px 16px; border: none; background: transparent;
+      display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer;
+    }
+    .acc-btn:hover { background: var(--surface-alt); }
+    .acc-title { font-size: 14px; font-weight: 700; }
+    .acc-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+    .acc-body { padding: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; }
+
+    /* Preview Stage */
+    .preview-stage {
+      min-height: 260px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--bg); padding: 18px; display: flex; align-items: center; justify-content: center;
+      overflow: auto; position: relative;
+    }
+    .checkerboard {
+      background-color: #fff;
+      background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    [data-theme="dark"] .checkerboard {
+      background-color: #1f232b;
+      background-image: linear-gradient(45deg, #2d323d 25%, transparent 25%),
+        linear-gradient(-45deg, #2d323d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2d323d 75%),
+        linear-gradient(-45deg, transparent 75%, #2d323d 75%);
+    }
+    .notice {
+      padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+      border: 1px solid var(--border); background: var(--surface-alt);
+    }
+    .notice-info { border-color: #93c5fd; background: #eff6ff; color: #1e3a8a; }
+    .notice-warn { border-color: #fcd34d; background: #fffbeb; color: #78350f; }
+    .notice-err { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+    .notice-ok { border-color: #6ee7b7; background: #ecfdf5; color: #065f46; }
+    [data-theme="dark"] .notice-info { border-color: #1e3a8a; background: #14223d; color: #dbeafe; }
+    [data-theme="dark"] .notice-warn { border-color: #92400e; background: #2c1e0c; color: #fef3c7; }
+    [data-theme="dark"] .notice-err { border-color: #7f1d1d; background: #2f1417; color: #fecaca; }
+    [data-theme="dark"] .notice-ok { border-color: #065f46; background: #102a20; color: #d1fae5; }
+
+    /* Table */
+    .table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { position: sticky; top: 0; background: var(--surface-alt); padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text-sub); }
+    td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+
+    /* Print Sheet */
+    .print-sheet {
+      margin: 0 auto; background: #fff; color: #111; border: 1px solid var(--border);
+      border-radius: 8px; box-shadow: var(--shadow-md);
+    }
+    .print-cell {
+      border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1100; background: rgba(0, 0, 0, 0.7);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; box-shadow: var(--shadow-md); position: relative;
+    }
+    .toast-wrap {
+      position: fixed; bottom: 16px; right: 16px; left: 16px; z-index: 1200;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    @media (min-width: 640px) { .toast-wrap { left: auto; max-width: 360px; } }
+    .toast {
+      pointer-events: auto; display: flex; align-items: flex-start; gap: 8px;
+      padding: 10px 14px; border-radius: 12px; border: 2px solid var(--corporate-blue);
+      background: var(--surface); font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md);
+    }
+    .toast.ok { border-color: #10b981; }
+    .toast.err { border-color: #ef4444; }
+    .toast.warn { border-color: #f59e0b; }
+
+    /* SEO & FAQ & Footer */
+    .seo-section { background: var(--surface); border-top: 1px solid var(--border); padding: 48px 20px; }
+    .seo-inner { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+    .seo-inner h2 { font-size: 22px; font-weight: 800; margin-bottom: 10px; }
+    .seo-inner p, .seo-inner li { color: var(--text-sub); font-size: 14.5px; line-height: 1.65; }
+    .faq-box { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg); }
+    .faq-item + .faq-item { border-top: 1px solid var(--border); }
+    .faq-q {
+      width: 100%; padding: 14px 18px; border: none; background: transparent;
+      display: flex; justify-content: space-between; align-items: center; text-align: left;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .faq-a { padding: 12px 18px; background: var(--surface); border-top: 1px solid var(--border); font-size: 13.5px; color: var(--text-sub); }
+    .jkm-footer { background: #16181d; color: #b4b7bd; padding: 44px 20px 24px; font-size: 14px; }
+    .footer-grid { max-width: 1160px; margin: 0 auto 30px; display: flex; flex-wrap: wrap; gap: 28px; justify-content: space-between; }
+    .footer-col { min-width: 140px; flex: 1; }
+    .footer-col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #fff; margin-bottom: 12px; }
+    .footer-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .footer-col a { color: #b4b7bd; text-decoration: none; }
+    .footer-col a:hover { color: #fff; text-decoration: underline; }
+    .footer-bottom {
+      max-width: 1160px; margin: 0 auto; padding-top: 18px; border-top: 1px solid #2d3039;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px;
+    }
+
+    @media (max-width: 1023px) {
+      .jkm-header { padding: 0 16px; }
+      .nav-list { display: none; }
+      .mobile-toggle { display: inline-flex; }
+      .grid-studio { grid-template-columns: 1fr; }
+      .sticky-panel { position: static; }
+      .grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3, .grid-5 { grid-template-columns: 1fr; }
+      .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media print {
+      header, footer, nav, .no-print, .skip-link { display: none !important; }
+      body, html { background: #fff !important; color: #000 !important; }
+      .print-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; width: 100% !important; max-width: none !important; }
+      .print-page-break { page-break-after: always; break-after: page; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-workspace" class="skip-link">Skip to generator workspace</a>
+
+  <header class="jkm-header no-print">
+    <a href="https://jkmedit.in/" class="brand">
+      <span class="brand-badge" aria-hidden="true">JKM</span>
+      <span>JKM EDIT</span>
+    </a>
+    <nav aria-label="Main Navigation">
+      <ul class="nav-list">
+        <li><a class="nav-pill" href="https://jkmedit.in/">Home</a></li>
+        <li class="nav-item">
+          <button type="button" class="nav-pill" aria-expanded="false" aria-controls="tools-mega">Tools &#9662;</button>
+          <div id="tools-mega" class="mega-menu">
+            <div class="mega-grid">
+              <a href="https://jkmedit.in/pdf-image/index.html">PDF-Image Tools</a>
+              <a href="https://jkmedit.in/finance-account/index.html">Finance-Account</a>
+              <a href="https://jkmedit.in/utilities/index.html">Utilities</a>
+            </div>
+          </div>
+        </li>
+        <li><a class="nav-pill" href="https://jkmedit.in/blog/index.html">Blog</a></li>
+        <li><a class="nav-pill" href="https://jkmedit.in/about-us.html">About</a></li>
+        <li><a class="nav-pill" href="https://jkmedit.in/contact-us.html">Contact</a></li>
+      </ul>
+    </nav>
+    <div class="row" style="gap:10px">
+      <button type="button" id="themeToggle" class="icon-btn" aria-label="Switch to dark mode" title="Switch to dark mode">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button type="button" id="mobileToggle" class="icon-btn mobile-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg id="mobileMenuIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="mobileMenu" class="mobile-menu no-print">
+    <a href="https://jkmedit.in/">Home</a>
+    <button type="button" id="mobileToolsBtn" aria-expanded="false"><span>Tools</span><span aria-hidden="true">&#9660;</span></button>
+    <div id="mobileToolsSub" class="mobile-sub hidden">
+      <a href="https://jkmedit.in/pdf-image/index.html">PDF-Image Tools</a>
+      <a href="https://jkmedit.in/finance-account/index.html">Finance-Account</a>
+      <a href="https://jkmedit.in/utilities/index.html">Utilities</a>
+    </div>
+    <a href="https://jkmedit.in/blog/index.html">Blog</a>
+    <a href="https://jkmedit.in/about-us.html">About</a>
+    <a href="https://jkmedit.in/contact-us.html">Contact</a>
+  </div>
+
+  <section class="hero no-print">
+    <div class="container">
+      <nav aria-label="Breadcrumb" class="breadcrumb">
+        <a href="https://jkmedit.in/">Home</a> &rsaquo;
+        <a href="https://jkmedit.in/utilities/index.html">Utilities</a> &rsaquo;
+        <span style="font-weight:600;color:var(--text-main)" aria-current="page">QR Code &amp; Barcode Generator</span>
+      </nav>
+      <h1>Free QR Code and Barcode Generator Online</h1>
+      <p>Create custom QR codes with company logos, frames, and 25 templates, or generate validated retail and industrial barcodes in 12 standards. Export crisp PNG, SVG, JPG, WebP, and printable A4 PDFs directly in your browser.</p>
+    </div>
+  </section>
+
+  <div class="tabs-bar no-print">
+    <div class="tabs-list" role="tablist" aria-label="Generator workspace modes" id="workspaceTabs">
+      <button type="button" role="tab" class="tab-btn active" data-tab="qr" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+        <span>QR Code Generator</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" data-tab="barcode" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M17 7v10"/></svg>
+        <span>Barcode Generator</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" data-tab="batch" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+        <span>Batch Generator</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" data-tab="print" aria-selected="false" id="tabPrintBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+        <span id="tabPrintLabel">Print Studio</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" data-tab="scanner" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        <span>Reader &amp; Scanner</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" data-tab="saved" aria-selected="false" id="tabSavedBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span id="tabSavedLabel">Saved Designs</span>
+      </button>
+    </div>
+  </div>
+
+  <main id="main-workspace">
+    <!-- TAB 1: QR STUDIO -->
+    <section id="panel-qr" class="grid-studio">
+      <div class="stack">
+        <div class="card card-pad row-between">
+          <div class="row">
+            <button type="button" class="btn" id="qrUndoBtn" disabled>Undo</button>
+            <button type="button" class="btn" id="qrRedoBtn" disabled>Redo</button>
+            <button type="button" class="btn" id="qrClearInputsBtn">Clear Inputs</button>
+            <button type="button" class="btn" id="qrResetBtn">Reset Settings</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="qrSaveBtn">Save Design</button>
+        </div>
+
+        <!-- 1. Content -->
+        <div class="card" data-acc="content">
+          <button type="button" class="acc-btn" aria-expanded="true">
+            <div>
+              <div class="acc-title">1. QR Content Type &amp; Data</div>
+              <div class="acc-sub" id="accSubContent">Website URL</div>
+            </div>
+            <span>&#9650;</span>
+          </button>
+          <div class="acc-body" id="accBodyContent">
+            <div class="row" id="qrCategoryBar"></div>
+            <div class="grid-4" id="qrTemplateGrid"></div>
+            <p id="qrTemplateDesc" style="margin:0;font-size:12px;color:var(--text-sub)"></p>
+            <div class="grid-2" id="qrFieldsContainer"></div>
+
+            <div class="notice">
+              <div style="font-weight:700;margin-bottom:6px">Quick Data Generators</div>
+              <div class="row">
+                <button type="button" class="btn" id="quickRandUrl">Random URL QR</button>
+                <button type="button" class="btn" id="quickUuid">UUID QR</button>
+                <input type="text" id="serialPrefix" value="JKM" aria-label="Serial prefix" class="input" style="width:72px;padding:5px 8px;font-size:12px" />
+                <button type="button" class="btn" id="quickSerial">Next Serial #1</button>
+              </div>
+            </div>
+
+            <div id="upiNotice" class="notice notice-warn hidden">
+              <strong>Payment Notice:</strong> Generating a UPI QR code only encodes your payment URI. Always verify the recipient VPA and amount in your UPI app before authorizing a transfer.
+            </div>
+            <div id="qrValidationErr" class="notice notice-err hidden"></div>
+
+            <div class="row-between" style="font-size:12px;color:var(--text-sub)">
+              <span class="mono" id="qrCapacityInfo">Characters: 0</span>
+              <button type="button" class="btn" id="copyRawPayloadBtn">Copy Raw Data</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Colors -->
+        <div class="card" data-acc="colors">
+          <button type="button" class="acc-btn" aria-expanded="false">
+            <div>
+              <div class="acc-title">2. Colors, Gradients &amp; Background</div>
+              <div class="acc-sub" id="accSubColors">Contrast 17.74:1</div>
+            </div>
+            <span>&#9660;</span>
+          </button>
+          <div class="acc-body hidden">
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="qrFg">Foreground Color</label>
+                <div class="row">
+                  <input type="color" id="qrFg" value="#111827" />
+                  <input type="text" id="qrFgHex" value="#111827" class="input mono" aria-label="Foreground hex" style="flex:1" />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="qrBg">Background Color</label>
+                <div class="row">
+                  <input type="color" id="qrBg" value="#ffffff" />
+                  <input type="text" id="qrBgHex" value="#ffffff" class="input mono" aria-label="Background hex" style="flex:1" />
+                </div>
+              </div>
+            </div>
+            <div class="row" style="gap:16px">
+              <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">
+                <input type="checkbox" id="qrTransparent" /> Transparent Background
+              </label>
+              <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">
+                <input type="checkbox" id="qrUseGradient" /> Enable Foreground Gradient
+              </label>
+            </div>
+            <div id="gradientControls" class="grid-2 hidden">
+              <div>
+                <label class="field-label" for="qrGrad2">Gradient End Color</label>
+                <input type="color" id="qrGrad2" value="#0066cc" style="width:100%" />
+              </div>
+              <div>
+                <label class="field-label" for="qrGradDir">Gradient Direction</label>
+                <select id="qrGradDir" class="input">
+                  <option value="linear-diagonal">Linear Diagonal (45&deg;)</option>
+                  <option value="linear-vertical">Linear Vertical</option>
+                  <option value="linear-horizontal">Linear Horizontal</option>
+                  <option value="radial">Radial (Center Out)</option>
+                </select>
+              </div>
+            </div>
+            <div class="notice">
+              <div class="row-between" style="margin-bottom:6px">
+                <strong>Custom Background Image (optional)</strong>
+                <button type="button" class="btn btn-danger hidden" id="removeBgImgBtn">Remove</button>
+              </div>
+              <input type="file" id="qrBgImgInput" accept="image/png,image/jpeg,image/webp" aria-label="Upload QR background image" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Dots & Eyes -->
+        <div class="card" data-acc="dots">
+          <button type="button" class="acc-btn" aria-expanded="false">
+            <div>
+              <div class="acc-title">3. QR Dot &amp; Finder Eye Styles</div>
+              <div class="acc-sub" id="accSubDots">Dots: square</div>
+            </div>
+            <span>&#9660;</span>
+          </button>
+          <div class="acc-body hidden">
+            <div>
+              <label class="field-label">Module Dot Style</label>
+              <div class="grid-3" id="dotStyleGrid"></div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="eyeOuterStyle">Outer Finder Eye</label>
+                <select id="eyeOuterStyle" class="input">
+                  <option value="square">Square</option>
+                  <option value="extra-rounded">Extra Rounded</option>
+                  <option value="dot">Circular Dot</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="eyeInnerStyle">Inner Finder Eye</label>
+                <select id="eyeInnerStyle" class="input">
+                  <option value="square">Square</option>
+                  <option value="dot">Circular Dot</option>
+                </select>
+              </div>
+            </div>
+            <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px">
+              <input type="checkbox" id="useCustomEyeColors" /> Custom Finder Eye Colors
+            </label>
+            <div id="customEyeColorsBox" class="grid-2 hidden">
+              <div><label class="field-label" for="eyeOuterColor">Outer Eye Color</label><input type="color" id="eyeOuterColor" value="#0047ab" style="width:100%" /></div>
+              <div><label class="field-label" for="eyeInnerColor">Inner Eye Color</label><input type="color" id="eyeInnerColor" value="#0047ab" style="width:100%" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Logo -->
+        <div class="card" data-acc="logo">
+          <button type="button" class="acc-btn" aria-expanded="false">
+            <div>
+              <div class="acc-title">4. Insert Logo or Photo Inside QR Code</div>
+              <div class="acc-sub" id="accSubLogo">PNG, JPG, WebP, or sanitized SVG</div>
+            </div>
+            <span>&#9660;</span>
+          </button>
+          <div class="acc-body hidden">
+            <div id="logoDropZone" class="notice" style="border:2px dashed var(--border);text-align:center;padding:18px">
+              <div style="font-weight:700;margin-bottom:4px">Drag &amp; drop logo/photo here or choose file</div>
+              <div style="font-size:11px;color:var(--text-sub);margin-bottom:10px">PNG, JPG, JPEG, WebP, sanitized SVG (max 5 MB)</div>
+              <div class="row" style="justify-content:center">
+                <input type="file" id="logoFileInput" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" aria-label="Choose Logo File" />
+                <button type="button" class="btn btn-danger hidden" id="removeLogoBtn">Remove Logo</button>
+              </div>
+            </div>
+            <div id="logoOptionsBox" class="stack hidden">
+              <div class="grid-3" id="logoShapeGrid">
+                <button type="button" class="choice-btn" data-shape="circle">Circle</button>
+                <button type="button" class="choice-btn active" data-shape="rounded">Rounded</button>
+                <button type="button" class="choice-btn" data-shape="square">Square</button>
+              </div>
+              <div class="grid-2">
+                <div><label class="field-label" for="logoWidth">Width: <span id="logoWidthVal">22%</span></label><input type="range" id="logoWidth" min="10" max="35" value="22" /></div>
+                <div><label class="field-label" for="logoHeight">Height: <span id="logoHeightVal">22%</span></label><input type="range" id="logoHeight" min="10" max="35" value="22" /></div>
+                <div><label class="field-label" for="logoOffX">Offset X: <span id="logoOffXVal">0%</span></label><input type="range" id="logoOffX" min="-15" max="15" value="0" /></div>
+                <div><label class="field-label" for="logoOffY">Offset Y: <span id="logoOffYVal">0%</span></label><input type="range" id="logoOffY" min="-15" max="15" value="0" /></div>
+                <div><label class="field-label" for="logoPad">Padding: <span id="logoPadVal">6px</span></label><input type="range" id="logoPad" min="0" max="20" value="6" /></div>
+                <div><label class="field-label" for="logoRad">Radius: <span id="logoRadVal">12px</span></label><input type="range" id="logoRad" min="0" max="40" value="12" /></div>
+              </div>
+              <div class="row" style="gap:14px">
+                <label style="font-size:12px;font-weight:700"><input type="checkbox" id="logoWhiteBg" checked /> White Backing Card</label>
+                <label style="font-size:12px;font-weight:700"><input type="checkbox" id="logoRemoveWhite" /> Remove White BG</label>
+                <label style="font-size:12px;font-weight:700"><input type="checkbox" id="logoBorder" /> Logo Border</label>
+              </div>
+              <div id="logoBorderOpts" class="grid-2 hidden">
+                <div><label class="field-label" for="logoBorderColor">Border Color</label><input type="color" id="logoBorderColor" value="#0047ab" style="width:100%" /></div>
+                <div><label class="field-label" for="logoBorderThick">Border Thickness</label><input type="range" id="logoBorderThick" min="1" max="10" value="3" /></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Frames -->
+        <div class="card" data-acc="frame">
+          <button type="button" class="acc-btn" aria-expanded="false">
+            <div>
+              <div class="acc-title">5. QR Frames, Captions &amp; Typography</div>
+              <div class="acc-sub" id="accSubFrame">No frame</div>
+            </div>
+            <span>&#9660;</span>
+          </button>
+          <div class="acc-body hidden">
+            <div class="grid-4" id="framePresetGrid"></div>
+            <div class="grid-2">
+              <div><label class="field-label" for="frameTop">Top Caption</label><input type="text" id="frameTop" class="input" placeholder="Optional header caption" /></div>
+              <div><label class="field-label" for="frameBottom">Bottom Caption</label><input type="text" id="frameBottom" class="input" placeholder="SCAN ME" /></div>
+              <div><label class="field-label" for="frameColor">Frame &amp; Caption Color</label><input type="color" id="frameColor" value="#0047ab" style="width:100%" /></div>
+              <div><label class="field-label" for="frameBg">Frame Background</label><input type="color" id="frameBg" value="#ffffff" style="width:100%" /></div>
+              <div><label class="field-label" for="frameThick">Frame Thickness</label><input type="range" id="frameThick" min="0" max="16" value="4" /></div>
+              <div><label class="field-label" for="frameRad">Border Radius</label><input type="range" id="frameRad" min="0" max="36" value="16" /></div>
+            </div>
+            <div><label class="field-label" for="frameSubText">Custom Text Below QR</label><input type="text" id="frameSubText" class="input" placeholder="e.g., jkmedit.in" /></div>
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="frameFont">Font</label>
+                <select id="frameFont" class="input">
+                  <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+                  <option value="DM Sans">DM Sans</option>
+                  <option value="JetBrains Mono">JetBrains Mono</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Arial">Arial</option>
+                </select>
+              </div>
+              <div><label class="field-label" for="frameFontSize">Font Size</label><input type="number" id="frameFontSize" min="10" max="36" value="16" class="input" /></div>
+              <div>
+                <label class="field-label" for="frameAlign">Align</label>
+                <select id="frameAlign" class="input">
+                  <option value="center">Center</option>
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Dimensions -->
+        <div class="card" data-acc="dimensions">
+          <button type="button" class="acc-btn" aria-expanded="false">
+            <div>
+              <div class="acc-title">6. Dimensions, Quiet Zone &amp; Error Correction</div>
+              <div class="acc-sub" id="accSubDim">320px &middot; Margin 16px &middot; EC M &middot; 0&deg;</div>
+            </div>
+            <span>&#9660;</span>
+          </button>
+          <div class="acc-body hidden">
+            <div class="grid-2">
+              <div><label class="field-label" for="qrSize">Base Size: <span id="qrSizeVal">320px</span></label><input type="range" id="qrSize" min="160" max="800" step="20" value="320" /></div>
+              <div><label class="field-label" for="qrMargin">Quiet Margin: <span id="qrMarginVal">16px</span></label><input type="range" id="qrMargin" min="0" max="48" step="2" value="16" /></div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="field-label">Error Correction</label>
+                <div class="grid-4" id="ecGrid">
+                  <button type="button" class="choice-btn" data-ec="L">L (7%)</button>
+                  <button type="button" class="choice-btn active" data-ec="M">M (15%)</button>
+                  <button type="button" class="choice-btn" data-ec="Q">Q (25%)</button>
+                  <button type="button" class="choice-btn" data-ec="H">H (30%)</button>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Rotation</label>
+                <div class="grid-4" id="rotGrid">
+                  <button type="button" class="choice-btn active" data-rot="0">0&deg;</button>
+                  <button type="button" class="choice-btn" data-rot="90">90&deg;</button>
+                  <button type="button" class="choice-btn" data-rot="180">180&deg;</button>
+                  <button type="button" class="choice-btn" data-rot="270">270&deg;</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT QR PREVIEW -->
+      <div class="card card-pad stack sticky-panel">
+        <div class="row-between">
+          <strong style="font-size:14px">Live QR Preview</strong>
+          <div class="row" style="gap:4px">
+            <button type="button" class="btn" id="qrZoomOut" aria-label="Zoom out">-</button>
+            <button type="button" class="btn mono" id="qrZoomReset">100%</button>
+            <button type="button" class="btn" id="qrZoomIn" aria-label="Zoom in">+</button>
+            <button type="button" class="btn" id="qrCheckerBtn">Grid</button>
+            <button type="button" class="btn" id="qrCompareBtn">Compare</button>
+            <button type="button" class="btn" id="qrFullBtn">Full</button>
+          </div>
+        </div>
+
+        <div id="qrPreviewStage" class="preview-stage">
+          <div id="qrPreviewInner" class="row" style="justify-content:center;gap:14px"></div>
+        </div>
+
+        <div class="notice">
+          <div class="row-between">
+            <span style="font-weight:700">Contrast: <span id="qrContrastText" class="mono">17.74:1</span></span>
+            <button type="button" class="btn btn-outline-primary" id="qrVerifyBtn">Verify Scannability</button>
+          </div>
+          <div id="qrScanResult" class="hidden" style="margin-top:8px"></div>
+          <ul id="qrWarningsList" style="margin:6px 0 0;padding-left:18px;font-size:11px;color:var(--warn)" class="hidden"></ul>
+        </div>
+
+        <div class="notice stack" style="gap:10px">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="qrExportScale">Export Scale</label>
+              <select id="qrExportScale" class="input">
+                <option value="1">Standard (1&times;)</option>
+                <option value="2" selected>High Res (2&times;)</option>
+                <option value="4">Print Quality (4&times;)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="qrPdfFormat">PDF Format</label>
+              <select id="qrPdfFormat" class="input">
+                <option value="a4">A4 Portrait</option>
+                <option value="a5">A5 Portrait</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-5">
+            <button type="button" class="btn btn-primary" id="dlQrPng">PNG</button>
+            <button type="button" class="btn btn-outline-primary" id="dlQrSvg">SVG</button>
+            <button type="button" class="btn" id="dlQrPdf">PDF</button>
+            <button type="button" class="btn" id="dlQrJpg">JPG</button>
+            <button type="button" class="btn" id="dlQrWebp">WebP</button>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn" id="copyQrPngBtn">Copy PNG Image</button>
+            <button type="button" class="btn" id="sendQrPrintBtn">Open in Print Studio</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BARCODE STUDIO -->
+    <section id="panel-barcode" class="grid-studio hidden">
+      <div class="stack">
+        <div class="card card-pad row-between">
+          <div class="row">
+            <button type="button" class="btn" id="bcClearBtn">Clear</button>
+            <button type="button" class="btn" id="bcResetBtn">Reset</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="bcSaveBtn">Save Design</button>
+        </div>
+
+        <div class="card card-pad stack">
+          <h3 style="font-size:15px">1. Barcode Symbology Standard (12 Formats)</h3>
+          <div class="grid-4" id="bcFormatGrid"></div>
+          <p id="bcFormatDesc" style="margin:0;font-size:12px;color:var(--text-sub)"></p>
+
+          <div>
+            <div class="row-between" style="margin-bottom:4px">
+              <label class="field-label" for="bcValueInput" style="margin:0">Barcode Data Value</label>
+              <div class="row">
+                <button type="button" class="btn" id="bcSampleBtn">Load Sample</button>
+                <button type="button" class="btn" id="bcRandomBtn">Random Valid</button>
+              </div>
+            </div>
+            <input type="text" id="bcValueInput" class="input mono" value="JKM-2026-1042" />
+            <div class="row-between" style="font-size:11px;color:var(--text-sub);margin-top:4px">
+              <span id="bcHintText"></span>
+              <span class="mono" id="bcCharCount"></span>
+            </div>
+          </div>
+
+          <div id="bcValidationBanner" class="notice notice-ok"></div>
+          <div id="bcGs1Notice" class="notice notice-info hidden">
+            <strong>GS1 Identifier Notice:</strong> This tool generates mathematically valid barcode graphics from the digits you enter. It does not allocate or register official GS1 retail product numbers.
+          </div>
+        </div>
+
+        <div class="card card-pad stack">
+          <h3 style="font-size:15px">2. Bar Geometry, Colors &amp; Text</h3>
+          <div class="grid-3">
+            <div><label class="field-label" for="bcWidth">Width: <span id="bcWidthVal">2.2</span></label><input type="range" id="bcWidth" min="1" max="4.5" step="0.2" value="2.2" /></div>
+            <div><label class="field-label" for="bcHeight">Height: <span id="bcHeightVal">96px</span></label><input type="range" id="bcHeight" min="36" max="200" step="4" value="96" /></div>
+            <div><label class="field-label" for="bcMargin">Margin: <span id="bcMarginVal">14px</span></label><input type="range" id="bcMargin" min="0" max="40" step="2" value="14" /></div>
+          </div>
+          <div class="grid-2">
+            <div><label class="field-label" for="bcLineColor">Bar &amp; Text Color</label><input type="color" id="bcLineColor" value="#111827" style="width:100%" /></div>
+            <div><label class="field-label" for="bcBgColor">Background Color</label><input type="color" id="bcBgColor" value="#ffffff" style="width:100%" /></div>
+          </div>
+          <div class="row" style="gap:16px">
+            <label style="font-size:12px;font-weight:700"><input type="checkbox" id="bcTransparent" /> Transparent Background</label>
+            <label style="font-size:12px;font-weight:700"><input type="checkbox" id="bcShowText" checked /> Show Human-Readable Text</label>
+          </div>
+          <div id="bcTextOpts" class="grid-3">
+            <div><label class="field-label" for="bcCustomText">Custom Text</label><input type="text" id="bcCustomText" class="input" placeholder="Optional override" /></div>
+            <div><label class="field-label" for="bcFontSize">Text Size</label><input type="number" id="bcFontSize" class="input" min="10" max="30" value="16" /></div>
+            <div>
+              <label class="field-label" for="bcTextPos">Position</label>
+              <select id="bcTextPos" class="input"><option value="bottom">Bottom</option><option value="top">Top</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-pad stack sticky-panel">
+        <div class="row-between">
+          <strong style="font-size:14px">Live Barcode Preview</strong>
+          <div class="row" style="gap:4px">
+            <button type="button" class="btn" id="bcZoomOut">-</button>
+            <button type="button" class="btn mono" id="bcZoomReset">100%</button>
+            <button type="button" class="btn" id="bcZoomIn">+</button>
+            <button type="button" class="btn" id="bcCheckerBtn">Grid</button>
+          </div>
+        </div>
+        <div id="bcPreviewStage" class="preview-stage"></div>
+        <div class="notice stack" style="gap:10px">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="bcExportScale">Export Scale</label>
+              <select id="bcExportScale" class="input"><option value="1">1&times;</option><option value="2" selected>2&times;</option><option value="4">4&times;</option></select>
+            </div>
+            <div>
+              <label class="field-label" for="bcPdfSize">PDF Page</label>
+              <select id="bcPdfSize" class="input"><option value="a4">A4 Landscape</option><option value="a5">A5 Landscape</option></select>
+            </div>
+          </div>
+          <div class="grid-5">
+            <button type="button" class="btn btn-primary" id="dlBcPng">PNG</button>
+            <button type="button" class="btn btn-outline-primary" id="dlBcSvg">SVG</button>
+            <button type="button" class="btn" id="dlBcPdf">PDF</button>
+            <button type="button" class="btn" id="dlBcJpg">JPG</button>
+            <button type="button" class="btn" id="dlBcWebp">WebP</button>
+          </div>
+          <button type="button" class="btn" id="sendBcPrintBtn">Send Barcode to Print Studio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATCH STUDIO -->
+    <section id="panel-batch" class="stack hidden">
+      <div class="grid-2" style="gap:20px;align-items:stretch">
+        <div class="card card-pad stack">
+          <div class="row-between">
+            <h3 style="font-size:16px">1. Batch Source &amp; Format</h3>
+            <div class="row">
+              <button type="button" class="btn btn-primary" id="batchModeQrBtn">Batch QR Codes</button>
+              <button type="button" class="btn" id="batchModeBcBtn">Batch Barcodes</button>
+            </div>
+          </div>
+          <div id="batchBcFmtWrap" class="hidden">
+            <label class="field-label" for="batchBcFmt">Barcode Symbology</label>
+            <select id="batchBcFmt" class="input"></select>
+          </div>
+          <div class="notice">
+            <label class="field-label" for="batchFileInput">Import CSV or Excel (.xlsx)</label>
+            <input type="file" id="batchFileInput" accept=".csv,.xlsx,.xls" />
+            <div id="batchColMap" class="grid-2 hidden" style="margin-top:8px">
+              <div><label class="field-label" for="batchDataCol">Data Column</label><select id="batchDataCol" class="input"></select></div>
+              <div><label class="field-label" for="batchLabelCol">Label Column</label><select id="batchLabelCol" class="input"></select></div>
+            </div>
+          </div>
+          <div>
+            <div class="row-between" style="margin-bottom:4px">
+              <label class="field-label" for="batchLinesInput" style="margin:0">Paste Multiple Lines (optional data|label)</label>
+              <div class="row">
+                <button type="button" class="btn hidden" id="batchLoadSampleBtn">Load Sample</button>
+                <button type="button" class="btn" id="batchClearLinesBtn">Clear</button>
+              </div>
+            </div>
+            <textarea id="batchLinesInput" rows="5" class="input mono">https://jkmedit.in
+https://jkmedit.in/pdf-image/index.html
+https://jkmedit.in/utilities/index.html</textarea>
+          </div>
+          <div class="notice">
+            <div style="font-weight:700;margin-bottom:6px">Sequential Code Generator</div>
+            <div class="grid-4">
+              <input type="text" id="seqPref" value="ITEM" class="input" aria-label="Sequence prefix" placeholder="Prefix" />
+              <input type="number" id="seqStart" value="1" min="1" class="input" aria-label="Start number" />
+              <input type="number" id="seqCount" value="5" min="1" max="200" class="input" aria-label="Count" />
+              <input type="text" id="seqSuff" value="" class="input" aria-label="Sequence suffix" placeholder="Suffix" />
+            </div>
+            <button type="button" class="btn" id="appendSeqBtn" style="margin-top:8px">+ Append Sequential Rows</button>
+          </div>
+        </div>
+
+        <div class="card card-pad stack" style="justify-content:space-between">
+          <div class="stack">
+            <div class="row-between">
+              <h3 style="font-size:16px">2. Row Validation Preview</h3>
+              <span class="mono" id="batchStats" style="font-size:12px"></span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Data</th><th>Label</th><th>Status</th></tr></thead>
+                <tbody id="batchTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-primary" id="batchGenerateBtn" style="flex:1">Generate Valid Codes</button>
+            <button type="button" class="btn" id="batchExportCsvBtn">Export CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="batchResultsCard" class="card card-pad stack hidden">
+        <div class="row-between">
+          <h3 id="batchResultsTitle" style="font-size:16px">Generated Results</h3>
+          <div class="row">
+            <button type="button" class="btn btn-primary" id="batchZipBtn">Download All as ZIP</button>
+            <button type="button" class="btn btn-outline-primary" id="batchToPrintBtn">Create Printable A4 Sheet</button>
+          </div>
+        </div>
+        <div id="batchResultsGrid" class="grid-5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRINT STUDIO -->
+    <section id="panel-print" class="stack hidden">
+      <div class="grid-studio no-print">
+        <div class="card card-pad stack">
+          <h3 style="font-size:16px">Print Sheet Configuration</h3>
+          <div class="row">
+            <button type="button" class="btn btn-outline-primary" id="prAddQrBtn">+ Add Current QR</button>
+            <button type="button" class="btn btn-outline-primary" id="prAddBcBtn">+ Add Current Barcode</button>
+            <button type="button" class="btn btn-danger hidden" id="prClearBtn">Clear Queue</button>
+          </div>
+          <div class="grid-2">
+            <div style="grid-column:1 / -1">
+              <label class="field-label" for="prPaper">Paper Format</label>
+              <select id="prPaper" class="input">
+                <option value="a4-portrait">A4 Portrait (210 &times; 297 mm)</option>
+                <option value="a4-landscape">A4 Landscape (297 &times; 210 mm)</option>
+                <option value="a5-portrait">A5 Portrait (148 &times; 210 mm)</option>
+              </select>
+            </div>
+            <div><label class="field-label" for="prRows">Rows/Page</label><input type="number" id="prRows" min="1" max="12" value="4" class="input" /></div>
+            <div><label class="field-label" for="prCols">Cols/Page</label><input type="number" id="prCols" min="1" max="8" value="3" class="input" /></div>
+            <div><label class="field-label" for="prGap">Gap (mm)</label><input type="number" id="prGap" min="0" max="30" value="6" class="input" /></div>
+            <div><label class="field-label" for="prMargin">Margin (mm)</label><input type="number" id="prMargin" min="4" max="40" value="12" class="input" /></div>
+            <div><label class="field-label" for="prCodeSize">Code Size (mm)</label><input type="number" id="prCodeSize" min="15" max="140" value="38" class="input" /></div>
+            <div><label class="field-label" for="prCopies">Copies Each</label><input type="number" id="prCopies" min="1" max="60" value="1" class="input" /></div>
+          </div>
+          <div class="stack" style="gap:8px;border-top:1px solid var(--border);padding-top:12px">
+            <input type="text" id="prTitle" class="input" placeholder="Optional Sheet Title" aria-label="Sheet Title" />
+            <div class="grid-2">
+              <input type="text" id="prCompany" class="input" value="JKM EDIT" placeholder="Company Name" aria-label="Company Name" />
+              <input type="text" id="prProduct" class="input" placeholder="Product Name" aria-label="Product Name" />
+            </div>
+            <input type="text" id="prSerial" class="input" placeholder="Serial Number Prefix (e.g., SN-2026)" aria-label="Serial Number" />
+            <label style="font-size:12px;font-weight:700"><input type="checkbox" id="prShowVal" checked /> Show Encoded Value</label>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="btn btn-primary" id="prPrintNowBtn">Print Sheet</button>
+            <button type="button" class="btn btn-outline-primary" id="prExportPdfBtn">Export PDF</button>
+          </div>
+        </div>
+
+        <div class="card card-pad stack">
+          <h3 id="prQueueTitle" style="font-size:16px">Print Queue (0)</h3>
+          <div id="prQueueGrid" class="grid-3"></div>
+        </div>
+      </div>
+
+      <div id="prSheetPreviewWrap" class="stack"></div>
+    </section>
+
+    <!-- TAB 5: READER & SCANNER -->
+    <section id="panel-scanner" class="grid-2 hidden" style="gap:24px;align-items:start">
+      <div class="card card-pad stack">
+        <h3 style="font-size:16px">QR Code &amp; Barcode Reader</h3>
+        <p style="margin:0;font-size:12px;color:var(--text-sub)">Decode QR codes and 1D barcodes locally in your browser using your camera or an uploaded image.</p>
+        <div class="notice stack">
+          <div class="row-between">
+            <strong>Live Camera Scanner</strong>
+            <div>
+              <button type="button" class="btn btn-primary" id="scanStartCamBtn">Start Scanner</button>
+              <button type="button" class="btn btn-danger hidden" id="scanStopCamBtn">Stop Scanner</button>
+            </div>
+          </div>
+          <video id="scanVideo" muted playsinline class="hidden" style="width:100%;max-height:250px;border-radius:10px;background:#000"></video>
+          <div id="scanCamErr" class="notice notice-warn hidden"></div>
+        </div>
+
+        <div class="notice stack">
+          <label class="field-label" for="scanImgInput">Upload QR or Barcode Image</label>
+          <input type="file" id="scanImgInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
+          <div id="scanImgPreviewWrap" class="hidden" style="background:#fff;padding:10px;border-radius:8px;text-align:center">
+            <img id="scanImgPreview" alt="Uploaded code preview" style="max-height:160px;max-width:100%" />
+          </div>
+          <div id="scanImgErr" class="notice notice-err hidden"></div>
+        </div>
+      </div>
+
+      <div class="card card-pad stack">
+        <h3 style="font-size:16px">Decoded Result</h3>
+        <div id="scanEmptyState" class="notice" style="text-align:center;padding:44px 16px;color:var(--text-sub)">
+          No code decoded yet. Start camera or upload a PNG/JPG/WebP/SVG code image.
+        </div>
+        <div id="scanResultBox" class="stack hidden">
+          <div class="notice notice-ok row-between">
+            <strong id="scanResFormat">Format</strong>
+            <span class="mono" id="scanResTime"></span>
+          </div>
+          <pre id="scanResText" class="input mono" style="white-space:pre-wrap;word-break:break-all;max-height:180px;overflow:auto;margin:0"></pre>
+          <div class="row">
+            <button type="button" class="btn" id="scanCopyBtn">Copy Content</button>
+            <button type="button" class="btn" id="scanDlJsonBtn">Download JSON</button>
+            <button type="button" class="btn btn-primary hidden" id="scanOpenUrlBtn">Open URL Safely...</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SAVED DESIGNS -->
+    <section id="panel-saved" class="stack hidden">
+      <div class="notice notice-info">
+        <strong>Browser-Local Storage Notice:</strong> Saved designs and recent history stay strictly in this browser&apos;s <code>localStorage</code> and do not sync across devices. Use Export JSON to back up designs.
+      </div>
+      <div class="grid-2" style="gap:20px;align-items:start">
+        <div class="card card-pad stack">
+          <div class="row-between">
+            <h3 id="savedCountTitle" style="font-size:16px">Saved Designs (0)</h3>
+            <div class="row">
+              <button type="button" class="btn" id="exportSavedJsonBtn">Export JSON</button>
+              <label class="btn" style="cursor:pointer">Import JSON <input type="file" id="importSavedJsonInput" accept=".json,application/json" style="display:none" /></label>
+            </div>
+          </div>
+          <div id="savedDesignsList" class="stack" style="gap:10px"></div>
+        </div>
+        <div class="card card-pad stack">
+          <div class="row-between">
+            <h3 id="historyCountTitle" style="font-size:16px">Recent History (0)</h3>
+            <button type="button" class="btn btn-danger" id="clearHistoryBtn">Clear History</button>
+          </div>
+          <div id="historyList" class="stack" style="gap:8px;max-height:420px;overflow:auto"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="seo-section no-print">
+    <div class="seo-inner">
+      <div class="notice">
+        <strong style="font-size:15px">Privacy Statement &amp; Usage Disclaimers</strong>
+        <p style="margin:6px 0">Your QR code and barcode generation is processed in your browser wherever possible. Uploaded images and entered information are not intentionally transmitted to our servers by this tool.</p>
+        <ul style="margin:0;padding-left:18px;font-size:12.5px">
+          <li>Generated QR codes do not guarantee the safety or authenticity of encoded URLs; always verify links before sharing or scanning.</li>
+          <li>Barcode image generation does not allocate official GS1 product numbers or GTIN registrations.</li>
+          <li>Real-world scanning reliability depends on module contrast, print size, quiet zone margins, and data density.</li>
+        </ul>
+      </div>
+
+      <article class="stack" style="gap:20px">
+        <div>
+          <h2>Create Custom QR Codes Online for Free</h2>
+          <p>Create structured QR codes for URLs, Wi-Fi networks, vCard contacts, UPI payments, calendar events, and social profiles with custom dot styles, logos, frames, and high-resolution PNG, SVG, JPG, WebP, and PDF exports directly in your browser.</p>
+        </div>
+        <div>
+          <h2>Supported Barcode Formats</h2>
+          <p>Generate strictly validated 1D barcodes across CODE 128, CODE 39, CODE 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF-14, ITF (Interleaved 2 of 5), MSI Plessey, Pharmacode, and Codabar with automatic check-digit calculation.</p>
+        </div>
+        <div>
+          <h2>Frequently Asked Questions</h2>
+          <div class="faq-box" id="faqBox"></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <footer class="jkm-footer no-print">
+    <div class="footer-grid">
+      <div class="footer-col" style="flex:2;min-width:240px">
+        <a href="https://jkmedit.in/" style="font-size:22px;font-weight:800;color:#4da3ff;text-decoration:none">JKM EDIT</a>
+        <p style="max-width:380px;line-height:1.6">Free browser-based online tools for PDFs, QR codes, barcodes, and daily productivity. Fast, accessible, and no signup required.</p>
+      </div>
+      <div class="footer-col">
+        <h2>Categories</h2>
+        <ul>
+          <li><a href="https://jkmedit.in/pdf-image/index.html">PDF-Image</a></li>
+          <li><a href="https://jkmedit.in/finance-account/index.html">Finance-Account</a></li>
+          <li><a href="https://jkmedit.in/utilities/index.html">Utilities</a></li>
+          <li><a href="https://jkmedit.in/blog/index.html">Blog &amp; Tutorials</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Legal</h2>
+        <ul>
+          <li><a href="https://jkmedit.in/privacy-policy.html">Privacy Policy</a></li>
+          <li><a href="https://jkmedit.in/terms-and-conditions.html">Terms &amp; Conditions</a></li>
+          <li><a href="https://jkmedit.in/disclaimer.html">Disclaimer</a></li>
+          <li><a href="https://jkmedit.in/cookie-policy.html">Cookie Policy</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h2>Resources</h2>
+        <ul>
+          <li><a href="https://jkmedit.in/about-us.html">About Us</a></li>
+          <li><a href="https://jkmedit.in/contact-us.html">Contact Support</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>&copy; <span id="footerYear"></span> JKM Edit. All rights reserved.</div>
+      <div class="row" style="gap:16px">
+        <a href="mailto:contact.jkmedit@gmail.com" style="color:#b4b7bd;text-decoration:none">contact.jkmedit@gmail.com</a>
+        <a href="https://www.instagram.com/jkmedit.in" target="_blank" rel="noopener noreferrer" style="color:#b4b7bd;text-decoration:none">Instagram</a>
+        <a href="https://youtube.com/@jkm-edit" target="_blank" rel="noopener noreferrer" style="color:#b4b7bd;text-decoration:none">YouTube</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modals & Toasts -->
+  <div id="saveModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Save design">
+    <div class="modal-box stack">
+      <div class="row-between">
+        <strong>Save Design to Browser Storage</strong>
+        <button type="button" class="btn" id="closeSaveModalBtn">&times;</button>
+      </div>
+      <div>
+        <label class="field-label" for="saveDesignNameInput">Design Name</label>
+        <input type="text" id="saveDesignNameInput" class="input" />
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button type="button" class="btn" id="cancelSaveModalBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmSaveModalBtn">Save Design</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fullscreenModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Fullscreen Preview">
+    <div class="modal-box" style="max-width:90vw;width:auto;text-align:center">
+      <button type="button" class="btn" id="closeFullModalBtn" style="position:absolute;top:12px;right:12px">&times;</button>
+      <img id="fullscreenImg" alt="Fullscreen QR preview" style="max-height:75vh;max-width:80vw;border-radius:10px" />
+    </div>
+  </div>
+
+  <div id="urlConfirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Verify external URL">
+    <div class="modal-box stack">
+      <strong>Verify External URL Before Opening</strong>
+      <p style="margin:0;font-size:12px;color:var(--text-sub)">Only open links from trusted sources. Verify the destination below:</p>
+      <div id="urlConfirmText" class="input mono" style="word-break:break-all"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button type="button" class="btn" id="cancelUrlModalBtn">Cancel</button>
+        <a id="confirmUrlLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">Open Link</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap no-print" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const escXml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;' }[c]));
+
+    const SAVED_KEY = 'jkm-single-saved-v1';
+    const HISTORY_KEY = 'jkm-single-history-v1';
+
+    function toast(type, text) {
+      const wrap = $('toastWrap');
+      while (wrap.children.length >= 2) wrap.removeChild(wrap.firstChild);
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span style="flex:1">${esc(text)}</span><button type="button" aria-label="Dismiss" style="border:none;background:none;cursor:pointer;font-weight:700">&times;</button>`;
+      el.querySelector('button').onclick = () => el.remove();
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function loadImg(src) {
+      return new Promise((res, rej) => {
+        const i = new Image();
+        i.crossOrigin = 'anonymous';
+        i.onload = () => res(i);
+        i.onerror = () => rej(new Error('Image load failed'));
+        i.src = src;
+      });
+    }
+
+    /* ---------------- THEME & NAV ---------------- */
+    $('footerYear').textContent = new Date().getFullYear();
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      localStorage.setItem('jkm-theme', t);
+      $('themeToggle').setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      $('themeToggle').setAttribute('title', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      $('themeIcon').innerHTML = t === 'dark'
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'
+        : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+    }
+    applyTheme(localStorage.getItem('jkm-theme') === 'dark' ? 'dark' : 'light');
+    $('themeToggle').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+
+    const toolsBtn = document.querySelector('[aria-controls="tools-mega"]');
+    const toolsMega = $('tools-mega');
+    if (toolsBtn && toolsMega) {
+      toolsBtn.onclick = (e) => {
+        e.stopPropagation();
+        const next = !toolsMega.classList.contains('open');
+        toolsMega.classList.toggle('open', next);
+        toolsBtn.setAttribute('aria-expanded', String(next));
+      };
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.nav-item')) {
+          toolsMega.classList.remove('open');
+          toolsBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+
+    $('mobileToggle').onclick = () => {
+      const open = $('mobileMenu').classList.toggle('open');
+      $('mobileToggle').setAttribute('aria-expanded', String(open));
+      $('mobileMenuIcon').innerHTML = open
+        ? '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+        : '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>';
+    };
+    $('mobileToolsBtn').onclick = () => {
+      const hidden = $('mobileToolsSub').classList.toggle('hidden');
+      $('mobileToolsBtn').setAttribute('aria-expanded', String(!hidden));
+      $('mobileToolsBtn').querySelectorAll('span')[1].innerHTML = hidden ? '&#9660;' : '&#9650;';
+    };
+
+    /* ---------------- TEMPLATES & PAYLOADS ---------------- */
+    const QR_TEMPLATES = [
+      { id:'url', label:'Website URL', cat:'Core', desc:'Open any website or landing page when scanned.', fields:[{k:'url',l:'Website URL',t:'url',p:'https://jkmedit.in',req:true,def:'https://jkmedit.in'}] },
+      { id:'text', label:'Plain Text', cat:'Core', desc:'Encode any custom message or serial code.', fields:[{k:'text',l:'Text Content',t:'textarea',p:'Enter text...',req:true,def:'JKM EDIT Professional QR Code'}] },
+      { id:'email', label:'Email Address', cat:'Communication', desc:'Pre-fill recipient, subject, and body.', fields:[{k:'to',l:'Recipient Email',t:'email',p:'contact@example.com',req:true},{k:'subject',l:'Subject',t:'text',p:'Inquiry'},{k:'body',l:'Message Body',t:'textarea',p:'Hello...'}] },
+      { id:'phone', label:'Phone Number', cat:'Communication', desc:'Start a phone call on scan.', fields:[{k:'phone',l:'Phone Number',t:'tel',p:'+91 98765 43210',req:true}] },
+      { id:'sms', label:'SMS Message', cat:'Communication', desc:'Open SMS app with pre-filled text.', fields:[{k:'phone',l:'Phone Number',t:'tel',p:'+91 98765 43210',req:true},{k:'message',l:'Message',t:'textarea',p:'Hi!'}] },
+      { id:'whatsapp', label:'WhatsApp', cat:'Communication', desc:'Start WhatsApp chat with optional message.', fields:[{k:'phone',l:'WhatsApp Number (with country code)',t:'tel',p:'919876543210',req:true},{k:'message',l:'Message',t:'textarea',p:'Hello!'}] },
+      { id:'wifi', label:'Wi-Fi Login', cat:'Core', desc:'Join wireless network without typing password.', fields:[{k:'ssid',l:'Network Name (SSID)',t:'text',p:'Office_WiFi',req:true},{k:'password',l:'Password',t:'text',p:'Password'},{k:'encryption',l:'Security',t:'select',def:'WPA',opts:[['WPA','WPA/WPA2/WPA3'],['WEP','WEP'],['nopass','Open (No Password)']]},{k:'hidden',l:'Hidden Network',t:'select',def:'false',opts:[['false','No'],['true','Yes']]}] },
+      { id:'vcard', label:'Contact / vCard', cat:'Business & Pay', desc:'Save full contact details to phone.', fields:[{k:'firstName',l:'First Name',t:'text',p:'Aarav',req:true},{k:'lastName',l:'Last Name',t:'text',p:'Sharma'},{k:'org',l:'Company',t:'text',p:'JKM Edit'},{k:'title',l:'Title',t:'text',p:'Manager'},{k:'phone',l:'Phone',t:'tel',p:'+91 98765 43210'},{k:'email',l:'Email',t:'email',p:'aarav@example.com'},{k:'website',l:'Website',t:'url',p:'https://jkmedit.in'},{k:'address',l:'Address',t:'text',p:'Mumbai, India'}] },
+      { id:'business', label:'Business Info', cat:'Business & Pay', desc:'Share business vCard with hours and address.', fields:[{k:'company',l:'Business Name',t:'text',p:'JKM Edit Solutions',req:true},{k:'category',l:'Category',t:'text',p:'Digital Tools'},{k:'phone',l:'Phone',t:'tel',p:'+91 22 4000 1234'},{k:'email',l:'Email',t:'email',p:'support@example.com'},{k:'website',l:'Website',t:'url',p:'https://jkmedit.in'},{k:'hours',l:'Hours',t:'text',p:'Mon-Sat 9:30-18:30'}] },
+      { id:'location', label:'Location / GPS', cat:'Events & Media', desc:'Encode latitude & longitude geo coordinates.', fields:[{k:'lat',l:'Latitude',t:'text',p:'19.0760',req:true},{k:'lng',l:'Longitude',t:'text',p:'72.8777',req:true},{k:'label',l:'Label',t:'text',p:'Office'}] },
+      { id:'gmaps', label:'Google Maps Link', cat:'Events & Media', desc:'Direct map search or link.', fields:[{k:'query',l:'Place or Maps URL',t:'text',p:'India Gate, New Delhi',req:true}] },
+      { id:'social', label:'Social Profile', cat:'Social', desc:'Link any social media profile.', fields:[{k:'platform',l:'Platform',t:'select',def:'instagram',opts:[['instagram','Instagram'],['facebook','Facebook'],['youtube','YouTube'],['linkedin','LinkedIn'],['x','X / Twitter'],['telegram','Telegram']]},{k:'handle',l:'Username or URL',t:'text',p:'jkmedit.in',req:true}] },
+      { id:'instagram', label:'Instagram', cat:'Social', desc:'Direct Instagram profile link.', fields:[{k:'username',l:'Username',t:'text',p:'jkmedit.in',req:true}] },
+      { id:'facebook', label:'Facebook', cat:'Social', desc:'Direct Facebook page link.', fields:[{k:'username',l:'Page / Username',t:'text',p:'jkmedit',req:true}] },
+      { id:'youtube', label:'YouTube', cat:'Social', desc:'YouTube channel or video link.', fields:[{k:'channel',l:'@Handle or URL',t:'text',p:'@jkm-edit',req:true}] },
+      { id:'linkedin', label:'LinkedIn', cat:'Social', desc:'LinkedIn profile or company page.', fields:[{k:'kind',l:'Type',t:'select',def:'in',opts:[['in','Personal (/in/)'],['company','Company (/company/)']]},{k:'slug',l:'Slug or URL',t:'text',p:'jkm-edit',req:true}] },
+      { id:'twitter', label:'X / Twitter', cat:'Social', desc:'X / Twitter profile link.', fields:[{k:'username',l:'Handle',t:'text',p:'jkmedit',req:true}] },
+      { id:'telegram', label:'Telegram', cat:'Social', desc:'Telegram user, group, or channel.', fields:[{k:'username',l:'Username',t:'text',p:'jkmedit',req:true}] },
+      { id:'upi', label:'UPI Payment', cat:'Business & Pay', desc:'Encode Indian UPI payment URI.', fields:[{k:'pa',l:'UPI ID (VPA)',t:'text',p:'merchant@upi',req:true},{k:'pn',l:'Payee Name',t:'text',p:'JKM Edit Store',req:true},{k:'am',l:'Amount (INR)',t:'number',p:'499.00'},{k:'tn',l:'Note',t:'text',p:'Order #101'},{k:'tr',l:'Ref ID',t:'text',p:'TXN001'}] },
+      { id:'event', label:'Event Details', cat:'Events & Media', desc:'Share event title, date, venue, and notes.', fields:[{k:'title',l:'Event Name',t:'text',p:'Design Workshop',req:true},{k:'date',l:'Date',t:'date'},{k:'time',l:'Time',t:'text',p:'10:00 AM'},{k:'location',l:'Venue',t:'text',p:'Hall B'}] },
+      { id:'calendar', label:'Calendar (iCal)', cat:'Events & Media', desc:'Create VEVENT calendar invite.', fields:[{k:'summary',l:'Title',t:'text',p:'Launch Meeting',req:true},{k:'start',l:'Start',t:'datetime-local',req:true},{k:'end',l:'End',t:'datetime-local',req:true},{k:'location',l:'Location',t:'text',p:'Room A'}] },
+      { id:'product', label:'Product Info', cat:'Business & Pay', desc:'Encode product name, SKU, price, and URL.', fields:[{k:'name',l:'Product Name',t:'text',p:'Scanner Pro',req:true},{k:'sku',l:'SKU',t:'text',p:'SKU-4402'},{k:'price',l:'Price',t:'text',p:'INR 1,499'},{k:'url',l:'URL',t:'url',p:'https://jkmedit.in'}] },
+      { id:'app', label:'App Download', cat:'Events & Media', desc:'Link to Play Store / App Store.', fields:[{k:'url',l:'Store URL',t:'url',p:'https://play.google.com/store/apps',req:true}] },
+      { id:'pdf', label:'PDF / Document', cat:'Events & Media', desc:'Direct link to hosted PDF or menu.', fields:[{k:'url',l:'Document URL',t:'url',p:'https://example.com/menu.pdf',req:true}] },
+      { id:'custom', label:'Custom QR Data', cat:'Core', desc:'Any raw string, JSON, or deep link.', fields:[{k:'raw',l:'Raw Payload',t:'textarea',p:'myapp://item/123',req:true}] }
+    ];
+
+    const FRAME_PRESETS = [
+      { id:'none', label:'No Frame', top:'', bot:'', color:'#0047AB', bg:'#ffffff', thick:0, rad:16 },
+      { id:'scan-me', label:'Scan Me', top:'', bot:'SCAN ME', color:'#0047AB', bg:'#ffffff', thick:4, rad:18 },
+      { id:'scan-to-pay', label:'Scan to Pay', top:'UPI PAYMENT', bot:'SCAN TO PAY', color:'#0F766E', bg:'#ffffff', thick:4, rad:18 },
+      { id:'visit-website', label:'Visit Website', top:'', bot:'VISIT WEBSITE', color:'#1D4ED8', bg:'#ffffff', thick:4, rad:16 },
+      { id:'follow-us', label:'Follow Us', top:'CONNECT WITH US', bot:'FOLLOW US', color:'#7C3AED', bg:'#ffffff', thick:4, rad:20 },
+      { id:'contact-us', label:'Contact Us', top:'', bot:'SAVE CONTACT', color:'#0369A1', bg:'#ffffff', thick:4, rad:16 },
+      { id:'wifi-access', label:'Wi-Fi Access', top:'GUEST WI-FI', bot:'SCAN TO CONNECT', color:'#0284C7', bg:'#ffffff', thick:4, rad:18 },
+      { id:'download-app', label:'Download App', top:'GET THE APP', bot:'DOWNLOAD NOW', color:'#111827', bg:'#ffffff', thick:4, rad:18 },
+      { id:'business-card', label:'Business Card', top:'DIGITAL CARD', bot:'CONTACT DETAILS', color:'#1E293B', bg:'#ffffff', thick:3, rad:14 },
+      { id:'product-info', label:'Product Info', top:'PRODUCT SPEC', bot:'SCAN FOR DETAILS', color:'#B45309', bg:'#ffffff', thick:3, rad:14 },
+      { id:'social-media', label:'Social Media', top:'SOCIAL PROFILE', bot:'SCAN & FOLLOW', color:'#BE185D', bg:'#ffffff', thick:4, rad:20 },
+      { id:'custom', label:'Custom Frame', top:'SCAN CODE', bot:'JKM EDIT', color:'#0047AB', bg:'#ffffff', thick:4, rad:16 }
+    ];
+
+    const BARCODE_FORMATS = [
+      { id:'CODE128', label:'CODE 128', sample:'JKM-2026-1042', hint:'Any ASCII characters', desc:'High-density alphanumeric barcode for logistics and shipping.' },
+      { id:'CODE39', label:'CODE 39', sample:'JKM-39-CODE', hint:'A-Z, 0-9, space, - . $ / + %', desc:'Standard industrial and automotive alphanumeric barcode.' },
+      { id:'CODE93', label:'CODE 93', sample:'JKM-93-DATA', hint:'A-Z, 0-9, space, - . $ / + %', desc:'Compact alphanumeric symbology with dual C and K check digits.' },
+      { id:'EAN13', label:'EAN-13', sample:'8901030865244', hint:'12 digits (auto check) or 13 valid digits', desc:'International 13-digit retail product barcode.', gs1:true },
+      { id:'EAN8', label:'EAN-8', sample:'96385074', hint:'7 digits (auto check) or 8 valid digits', desc:'Compact 8-digit retail barcode.', gs1:true },
+      { id:'UPC', label:'UPC-A', sample:'036000291452', hint:'11 digits (auto check) or 12 valid digits', desc:'12-digit North American retail POS barcode.', gs1:true },
+      { id:'UPCE', label:'UPC-E', sample:'01234565', hint:'6, 7, or 8 digits starting with 0 or 1', desc:'Zero-suppressed 8-digit UPC retail barcode.', gs1:true },
+      { id:'ITF14', label:'ITF-14', sample:'10012345678902', hint:'13 digits (auto check) or 14 valid digits', desc:'14-digit shipping carton barcode.', gs1:true },
+      { id:'ITF', label:'ITF (2 of 5)', sample:'1234567890', hint:'Even number of digits (0-9)', desc:'Numeric pairs-encoded industrial barcode.' },
+      { id:'MSI', label:'MSI Plessey', sample:'12345678', hint:'Digits 0-9 only', desc:'Numeric warehouse bin and shelf barcode.' },
+      { id:'pharmacode', label:'Pharmacode', sample:'12345', hint:'Integer between 3 and 131070', desc:'Pharmaceutical packaging control barcode.' },
+      { id:'codabar', label:'Codabar', sample:'A123456B', hint:'Digits 0-9, - $ : / . + and optional A-D', desc:'Numeric library, blood bank, and parcel barcode.' }
+    ];
+
+    function normUrl(raw) {
+      const t = (raw || '').trim();
+      if (!t) return '';
+      return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(t) ? t : `https://${t}`;
+    }
+
+    function buildQrPayload(tpl, fObj) {
+      const f = (k) => (fObj[k] ?? '').trim();
+      const escV = (v) => (v || '').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+      const escW = (v) => (v || '').replace(/([\\;,:"])/g,'\\$1');
+      switch (tpl) {
+        case 'url': return f('url') ? { valid:true, payload:normUrl(f('url')) } : { valid:false, payload:'', error:'Enter a website URL.' };
+        case 'text': return (fObj.text || '').trim() ? { valid:true, payload:fObj.text } : { valid:false, payload:'', error:'Enter text content.' };
+        case 'email': {
+          const to = f('to');
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { valid:false, payload:'', error:'Enter a valid email address.' };
+          const p = new URLSearchParams();
+          if (f('subject')) p.set('subject', f('subject'));
+          if (f('body')) p.set('body', f('body'));
+          const qs = p.toString();
+          return { valid:true, payload: qs ? `mailto:${to}?${qs}` : `mailto:${to}` };
+        }
+        case 'phone': {
+          const ph = f('phone').replace(/[^\d+]/g,'');
+          return ph.length >= 4 ? { valid:true, payload:`tel:${ph}` } : { valid:false, payload:'', error:'Enter a valid phone number.' };
+        }
+        case 'sms': {
+          const ph = f('phone').replace(/[^\d+]/g,'');
+          if (ph.length < 4) return { valid:false, payload:'', error:'Enter a valid phone number.' };
+          return { valid:true, payload: f('message') ? `SMSTO:${ph}:${f('message')}` : `SMSTO:${ph}` };
+        }
+        case 'whatsapp': {
+          const d = f('phone').replace(/\D/g,'');
+          if (d.length < 7) return { valid:false, payload:'', error:'Enter a valid WhatsApp number with country code.' };
+          return { valid:true, payload: f('message') ? `https://wa.me/${d}?text=${encodeURIComponent(f('message'))}` : `https://wa.me/${d}` };
+        }
+        case 'wifi': {
+          if (!f('ssid')) return { valid:false, payload:'', error:'Enter Wi-Fi SSID.' };
+          const enc = f('encryption') || 'WPA';
+          if (enc !== 'nopass' && !f('password')) return { valid:false, payload:'', error:'Password required for WPA/WEP.' };
+          return { valid:true, payload:`WIFI:T:${enc};S:${escW(f('ssid'))};P:${enc==='nopass'?'':escW(f('password'))};H:${f('hidden')==='true'?'true':'false'};;` };
+        }
+        case 'vcard': {
+          if (!f('firstName') && !f('lastName')) return { valid:false, payload:'', error:'Enter first or last name.' };
+          const lines = ['BEGIN:VCARD','VERSION:3.0',`N:${escV(f('lastName'))};${escV(f('firstName'))};;;`,`FN:${escV((f('firstName')+' '+f('lastName')).trim())}`];
+          if (f('org')) lines.push(`ORG:${escV(f('org'))}`);
+          if (f('title')) lines.push(`TITLE:${escV(f('title'))}`);
+          if (f('phone')) lines.push(`TEL;TYPE=CELL:${f('phone')}`);
+          if (f('email')) lines.push(`EMAIL:${f('email')}`);
+          if (f('website')) lines.push(`URL:${normUrl(f('website'))}`);
+          if (f('address')) lines.push(`ADR:;;${escV(f('address'))};;;;`);
+          lines.push('END:VCARD');
+          return { valid:true, payload:lines.join('\n') };
+        }
+        case 'business': {
+          if (!f('company')) return { valid:false, payload:'', error:'Enter business name.' };
+          const lines = ['BEGIN:VCARD','VERSION:3.0',`FN:${escV(f('company'))}`,`ORG:${escV(f('company'))}`];
+          if (f('category')) lines.push(`TITLE:${escV(f('category'))}`);
+          if (f('phone')) lines.push(`TEL;TYPE=WORK:${f('phone')}`);
+          if (f('email')) lines.push(`EMAIL;TYPE=WORK:${f('email')}`);
+          if (f('website')) lines.push(`URL:${normUrl(f('website'))}`);
+          if (f('hours')) lines.push(`NOTE:Hours: ${escV(f('hours'))}`);
+          lines.push('END:VCARD');
+          return { valid:true, payload:lines.join('\n') };
+        }
+        case 'location': {
+          const lat = Number(f('lat')), lng = Number(f('lng'));
+          if (!f('lat') || !f('lng') || isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180)
+            return { valid:false, payload:'', error:'Enter valid latitude (-90..90) and longitude (-180..180).' };
+          return { valid:true, payload: f('label') ? `geo:${lat},${lng}?q=${lat},${lng}(${encodeURIComponent(f('label'))})` : `geo:${lat},${lng}` };
+        }
+        case 'gmaps': return f('query') ? { valid:true, payload: /^https?:\/\//i.test(f('query')) ? f('query') : `https://maps.google.com/?q=${encodeURIComponent(f('query'))}` } : { valid:false, payload:'', error:'Enter a place or Maps URL.' };
+        case 'social': {
+          const h = f('handle'); if (!h) return { valid:false, payload:'', error:'Enter username or URL.' };
+          if (/^https?:\/\//i.test(h)) return { valid:true, payload:h };
+          const c = h.replace(/^@/,'');
+          const m = { instagram:`https://www.instagram.com/${c}`, facebook:`https://www.facebook.com/${c}`, youtube:`https://www.youtube.com/@${c}`, linkedin:`https://www.linkedin.com/in/${c}`, x:`https://x.com/${c}`, telegram:`https://t.me/${c}` };
+          return { valid:true, payload: m[f('platform') || 'instagram'] || normUrl(h) };
+        }
+        case 'instagram': return f('username') ? { valid:true, payload:`https://www.instagram.com/${f('username').replace(/^@/,'')}` } : { valid:false, payload:'', error:'Enter username.' };
+        case 'facebook': return f('username') ? { valid:true, payload:`https://www.facebook.com/${f('username').replace(/^@/,'')}` } : { valid:false, payload:'', error:'Enter username.' };
+        case 'youtube': return f('channel') ? { valid:true, payload: /^https?:\/\//i.test(f('channel')) ? f('channel') : `https://www.youtube.com/${f('channel').startsWith('@')?f('channel'):'@'+f('channel')}` } : { valid:false, payload:'', error:'Enter channel or URL.' };
+        case 'linkedin': return f('slug') ? { valid:true, payload: /^https?:\/\//i.test(f('slug')) ? f('slug') : `https://www.linkedin.com/${f('kind')==='company'?'company':'in'}/${f('slug').replace(/^\/+/,'')}` } : { valid:false, payload:'', error:'Enter slug or URL.' };
+        case 'twitter': return f('username') ? { valid:true, payload:`https://x.com/${f('username').replace(/^@/,'')}` } : { valid:false, payload:'', error:'Enter handle.' };
+        case 'telegram': return f('username') ? { valid:true, payload:`https://t.me/${f('username').replace(/^@/,'')}` } : { valid:false, payload:'', error:'Enter username.' };
+        case 'upi': {
+          const pa = f('pa'), pn = f('pn');
+          if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(pa)) return { valid:false, payload:'', error:'Enter a valid UPI ID (e.g. merchant@upi).' };
+          if (!pn) return { valid:false, payload:'', error:'Enter payee name.' };
+          const p = new URLSearchParams({ pa, pn, cu:'INR' });
+          if (f('am')) { const n = Number(f('am')); if (isNaN(n) || n <= 0) return { valid:false, payload:'', error:'Amount must be > 0.' }; p.set('am', n.toFixed(2)); }
+          if (f('tn')) p.set('tn', f('tn'));
+          if (f('tr')) p.set('tr', f('tr'));
+          return { valid:true, payload:`upi://pay?${p.toString()}` };
+        }
+        case 'event': {
+          if (!f('title')) return { valid:false, payload:'', error:'Enter event title.' };
+          return { valid:true, payload:[`Event: ${f('title')}`, f('date')&&`Date: ${f('date')}`, f('time')&&`Time: ${f('time')}`, f('location')&&`Location: ${f('location')}`].filter(Boolean).join('\n') };
+        }
+        case 'calendar': {
+          if (!f('summary') || !f('start') || !f('end')) return { valid:false, payload:'', error:'Title, start, and end are required.' };
+          const fmt = (d) => { const c = d.replace(/[-:]/g,''); return c.length === 13 ? c+'00' : c.slice(0,15); };
+          return { valid:true, payload:['BEGIN:VCALENDAR','VERSION:2.0','BEGIN:VEVENT',`SUMMARY:${escV(f('summary'))}`,`DTSTART:${fmt(f('start'))}`,`DTEND:${fmt(f('end'))}`,f('location')&&`LOCATION:${escV(f('location'))}`,'END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\n') };
+        }
+        case 'product': {
+          if (!f('name')) return { valid:false, payload:'', error:'Enter product name.' };
+          return { valid:true, payload:[`Product: ${f('name')}`, f('sku')&&`SKU: ${f('sku')}`, f('price')&&`Price: ${f('price')}`, f('url')&&`URL: ${normUrl(f('url'))}`].filter(Boolean).join('\n') };
+        }
+        case 'app':
+        case 'pdf': return f('url') ? { valid:true, payload:normUrl(f('url')) } : { valid:false, payload:'', error:'Enter URL.' };
+        case 'custom': return (fObj.raw || '').trim() ? { valid:true, payload:fObj.raw } : { valid:false, payload:'', error:'Enter custom payload.' };
+        default: return { valid:false, payload:'', error:'Unsupported template.' };
+      }
+    }
+
+    /* ---------------- CODE 93 & BARCODE VALIDATION ---------------- */
+    const C93_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%';
+    const C93_PATS = ['100010100','101001000','101000100','101000010','100101000','100100100','100100010','101010000','100010010','100001010','110101000','110100100','110100010','110010100','110010010','110001010','101101000','101100100','101100010','100110100','100011010','101011000','101001100','101000110','100101100','100010110','110110100','110110010','110101100','110100110','110010110','110011010','101101100','101100110','100110110','100111010','100101110','111010100','111010010','111001010','101101110','101110110','110101110'];
+    function encodeCode93(val) {
+      const up = val.toUpperCase();
+      const idx = [];
+      for (const ch of up) {
+        const i = C93_CHARS.indexOf(ch);
+        if (i < 0) throw new Error(`Unsupported CODE 93 character: "${ch}"`);
+        idx.push(i);
+      }
+      const check = (arr, maxW) => {
+        let sum = 0, w = 1;
+        for (let i = arr.length - 1; i >= 0; i--) { sum += arr[i] * w; w = w >= maxW ? 1 : w + 1; }
+        return sum % 47;
+      };
+      const c = check(idx, 20), k = check([...idx, c], 15);
+      return '101011110' + [...idx, c, k].map((i) => C93_PATS[i]).join('') + '1010111101';
+    }
+
+    function mod10(d) {
+      let s = 0;
+      for (let i = 0; i < d.length; i++) { const n = Number(d[d.length - 1 - i]); s += i % 2 === 0 ? n * 3 : n; }
+      return (10 - (s % 10)) % 10;
+    }
+
+    function expandUpcE(upce) {
+      if (!/^[01]\d{6,7}$/.test(upce)) return null;
+      const b = upce.slice(1, 7), l = b[5];
+      if ('012'.includes(l)) return upce[0] + b.slice(0,2) + l + '0000' + b.slice(2,5);
+      if (l === '3') return upce[0] + b.slice(0,3) + '00000' + b.slice(3,5);
+      if (l === '4') return upce[0] + b.slice(0,4) + '00000' + b[4];
+      return upce[0] + b.slice(0,5) + '0000' + l;
+    }
+
+    function validateBarcode(fmt, raw) {
+      const v = (raw || '').trim();
+      if (!v) return { valid:false, val:'', err:'Enter barcode value.' };
+      if (fmt === 'CODE128') return /^[\x00-\x7F]{1,80}$/.test(v) ? { valid:true, val:v } : { valid:false, val:'', err:'ASCII 1–80 chars only.' };
+      if (fmt === 'CODE39' || fmt === 'CODE93') {
+        const u = v.toUpperCase();
+        return /^[0-9A-Z\-. $/+%]+$/.test(u) ? { valid:true, val:u } : { valid:false, val:'', err:`${fmt} allows A-Z, 0-9, space, - . $ / + %.` };
+      }
+      if (fmt === 'EAN13' || fmt === 'EAN8' || fmt === 'UPC' || fmt === 'ITF14') {
+        const len = fmt === 'EAN13' ? 13 : fmt === 'EAN8' ? 8 : fmt === 'UPC' ? 12 : 14;
+        if (!/^\d+$/.test(v)) return { valid:false, val:'', err:`${fmt} accepts digits only.` };
+        if (v.length === len - 1) { const c = mod10(v); return { valid:true, val:v+c, info:`Auto check digit: ${c}` }; }
+        if (v.length === len) {
+          const exp = mod10(v.slice(0, len - 1));
+          return exp === Number(v[len - 1]) ? { valid:true, val:v } : { valid:false, val:'', err:`Invalid check digit: expected ${exp}.` };
+        }
+        return { valid:false, val:'', err:`Requires ${len - 1} or ${len} digits.` };
+      }
+      if (fmt === 'UPCE') {
+        if (!/^\d+$/.test(v)) return { valid:false, val:'', err:'Digits only.' };
+        let n = v.length === 6 ? '0' + v : v;
+        if (n.length === 7) { const e = expandUpcE(n); return e ? { valid:true, val:n+mod10(e), info:'Auto check digit' } : { valid:false, val:'', err:'Must start with 0 or 1.' }; }
+        if (n.length === 8) { const e = expandUpcE(n.slice(0,7)); return e && mod10(e) === Number(n[7]) ? { valid:true, val:n } : { valid:false, val:'', err:'Invalid UPC-E digits or check digit.' }; }
+        return { valid:false, val:'', err:'Requires 6, 7, or 8 digits.' };
+      }
+      if (fmt === 'ITF') return /^\d+$/.test(v) && v.length % 2 === 0 ? { valid:true, val:v } : { valid:false, val:'', err:'Even number of digits required.' };
+      if (fmt === 'MSI') return /^\d+$/.test(v) ? { valid:true, val:v } : { valid:false, val:'', err:'Digits only.' };
+      if (fmt === 'pharmacode') {
+        const num = Number(v);
+        return /^\d+$/.test(v) && num >= 3 && num <= 131070 ? { valid:true, val:String(num) } : { valid:false, val:'', err:'Integer 3 to 131070 required.' };
+      }
+      if (fmt === 'codabar') {
+        const u = v.toUpperCase();
+        return /^[A-D]?[0-9\-$:/.+]+[A-D]?$/.test(u) ? { valid:true, val:u } : { valid:false, val:'', err:'Invalid Codabar characters.' };
+      }
+      return { valid:false, val:'', err:'Unsupported format.' };
+    }
+
+    function randomBarcode(fmt) {
+      const randD = (n) => Array.from({length:n}, () => Math.floor(Math.random()*10)).join('');
+      if (fmt === 'CODE128' || fmt === 'CODE39' || fmt === 'CODE93') return `JKM-${Math.floor(1000+Math.random()*8999)}`;
+      if (fmt === 'EAN13') { const d = '890' + randD(9); return d + mod10(d); }
+      if (fmt === 'EAN8') { const d = randD(7); return d + mod10(d); }
+      if (fmt === 'UPC') { const d = '0' + randD(10); return d + mod10(d); }
+      if (fmt === 'UPCE') { const d = '0' + randD(6); return d + mod10(expandUpcE(d)); }
+      if (fmt === 'ITF14') { const d = '1' + randD(12); return d + mod10(d); }
+      if (fmt === 'ITF' || fmt === 'MSI') return randD(10);
+      if (fmt === 'pharmacode') return String(Math.floor(100 + Math.random()*120000));
+      return `A${randD(6)}B`;
+    }
+
+    /* ---------------- CONTRAST & SVG SANITIZER ---------------- */
+    function contrastRatio(hex1, hex2) {
+      const lum = (hex) => {
+        const c = hex.replace('#','');
+        if (c.length !== 6) return 0;
+        const [r,g,b] = [0,2,4].map((i) => {
+          const v = parseInt(c.slice(i,i+2),16) / 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055)/1.055, 2.4);
+        });
+        return 0.2126*r + 0.7152*g + 0.0722*b;
+      };
+      const l1 = lum(hex1), l2 = lum(hex2);
+      return Number(((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)).toFixed(2));
+    }
+
+    function sanitizeSvg(raw) {
+      const doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
+      if (doc.querySelector('parsererror') || !doc.documentElement || doc.documentElement.tagName.toLowerCase() !== 'svg')
+        throw new Error('Invalid SVG file.');
+      ['script','foreignobject','iframe','object','embed','link','meta'].forEach((t) => doc.querySelectorAll(t).forEach((e) => e.remove()));
+      doc.querySelectorAll('*').forEach((el) => {
+        Array.from(el.attributes).forEach((a) => {
+          const n = a.name.toLowerCase(), val = a.value.trim().toLowerCase();
+          if (n.startsWith('on') || ((n==='href'||n==='xlink:href'||n==='src') && (val.startsWith('javascript:')||val.startsWith('data:text/html'))))
+            el.removeAttribute(a.name);
+        });
+      });
+      const str = new XMLSerializer().serializeToString(doc.documentElement);
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(str).replace(/'/g,'%27').replace(/"/g,'%22')}`;
+    }
+
+    /* ---------------- STATE ---------------- */
+    const defaultQrState = () => ({
+      template:'url', fields:{ url:'https://jkmedit.in' },
+      size:320, margin:16, rotation:0, ec:'M',
+      fg:'#111827', bg:'#ffffff', transparent:false, bgImg:'',
+      useGrad:false, grad2:'#0066cc', gradDir:'linear-diagonal',
+      dotStyle:'square', eyeOuter:'square', eyeInner:'square',
+      useEyeColor:false, eyeOuterColor:'#0047ab', eyeInnerColor:'#0047ab',
+      logo:{ url:'', shape:'rounded', w:22, h:22, ox:0, oy:0, pad:6, rad:12, whiteBg:true, removeWhite:false, border:false, bColor:'#0047ab', bThick:3 },
+      frame:{ preset:'none', top:'', bot:'', color:'#0047ab', bg:'#ffffff', thick:4, rad:16, pad:18, sub:'', font:'Plus Jakarta Sans', fontSize:16, align:'center' }
+    });
+    const defaultBcState = () => ({
+      format:'CODE128', value:'JKM-2026-1042', width:2.2, height:96, margin:14,
+      lineColor:'#111827', bg:'#ffffff', transparent:false, showText:true, customText:'', fontSize:16, textPos:'bottom'
+    });
+
+    let qrState = defaultQrState();
+    let qrUndo = [], qrRedo = [];
+    let bcState = defaultBcState();
+    let qrZoom = 1, qrChecker = false, qrCompare = false, lastQrCanvas = null, lastQrDataUrl = '';
+    let bcZoom = 1, bcChecker = false, lastBcSvg = '';
+    let activeCat = 'All', seqCounter = 1;
+    let batchMode = 'qr', batchGenerated = [], sheetRows = [], sheetHeaders = [];
+    let printQueue = [];
+    let savedDesigns = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+    let historyList = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    let saveKind = 'qr';
+
+    function pushHistory(kind, label, payload) {
+      historyList = [{ id:'h-'+Date.now(), kind, label, payload, at:new Date().toISOString(), qrState: kind==='qr'?structuredClone(qrState):null, bcState: kind==='barcode'?structuredClone(bcState):null }, ...historyList].slice(0, 30);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(historyList));
+      renderSavedAndHistory();
+    }
+
+    function updateQr(mutator, record = true) {
+      if (record) {
+        qrUndo.push(structuredClone(qrState));
+        if (qrUndo.length > 25) qrUndo.shift();
+        qrRedo = [];
+      }
+      mutator(qrState);
+      syncQrUI();
+      scheduleQrRender();
+    }
+
+    /* ---------------- QR RENDERER ---------------- */
+    async function processLogoUrl(logo, baseSize) {
+      if (!logo.url) return '';
+      const img = await loadImg(logo.url);
+      const s = Math.max(200, Math.round(baseSize * (Math.max(logo.w, logo.h)/100) * 2));
+      const c = document.createElement('canvas'); c.width = s; c.height = s;
+      const ctx = c.getContext('2d');
+      const b = logo.border ? logo.bThick * 2 : 0;
+      const pad = logo.pad * 2;
+      const r = logo.shape === 'circle' ? s/2 : logo.shape === 'rounded' ? Math.min(s/2, logo.rad*2) : 0;
+      const rr = (x,y,w,h,rad) => {
+        const cr = Math.min(rad, w/2, h/2);
+        ctx.beginPath(); ctx.moveTo(x+cr,y); ctx.lineTo(x+w-cr,y); ctx.quadraticCurveTo(x+w,y,x+w,y+cr);
+        ctx.lineTo(x+w,y+h-cr); ctx.quadraticCurveTo(x+w,y+h,x+w-cr,y+h); ctx.lineTo(x+cr,y+h);
+        ctx.quadraticCurveTo(x,y+h,x,y+h-cr); ctx.lineTo(x,y+cr); ctx.quadraticCurveTo(x,y,x+cr,y); ctx.closePath();
+      };
+      ctx.save();
+      rr(b/2, b/2, s-b, s-b, r);
+      ctx.clip();
+      if (logo.whiteBg) { ctx.fillStyle = '#fff'; ctx.fillRect(0,0,s,s); }
+      const inner = Math.max(20, s - b*2 - pad*2);
+      const sw = img.naturalWidth || inner, sh = img.naturalHeight || inner;
+      const sc = Math.min(inner/sw, inner/sh), dw = sw*sc, dh = sh*sc;
+      const dx = (s - dw)/2, dy = (s - dh)/2;
+      if (logo.removeWhite) {
+        const t = document.createElement('canvas'); t.width = Math.max(1,Math.round(dw)); t.height = Math.max(1,Math.round(dh));
+        const tc = t.getContext('2d'); tc.drawImage(img,0,0,t.width,t.height);
+        const id = tc.getImageData(0,0,t.width,t.height);
+        for (let i=0;i<id.data.length;i+=4) if (id.data[i]>235 && id.data[i+1]>235 && id.data[i+2]>235) id.data[i+3]=0;
+        tc.putImageData(id,0,0);
+        ctx.drawImage(t, dx, dy, dw, dh);
+      } else {
+        ctx.drawImage(img, dx, dy, dw, dh);
+      }
+      ctx.restore();
+      if (logo.border && b > 0) {
+        ctx.save(); rr(b/2,b/2,s-b,s-b,r); ctx.strokeStyle = logo.bColor; ctx.lineWidth = b; ctx.stroke(); ctx.restore();
+      }
+      return c.toDataURL('image/png');
+    }
+
+    function getQrLayout(cfg) {
+      const hasF = cfg.frame.preset !== 'none';
+      const pad = hasF ? cfg.frame.pad : 0, b = hasF ? cfg.frame.thick : 0;
+      const topH = hasF && cfg.frame.top.trim() ? cfg.frame.fontSize + 18 : 0;
+      const botH = hasF && cfg.frame.bot.trim() ? cfg.frame.fontSize + 20 : 0;
+      const subH = cfg.frame.sub.trim() ? Math.max(24, Math.round(cfg.frame.fontSize * 1.25)) : 0;
+      return {
+        hasF, topH, botH, subH, qrX: pad + b, qrY: pad + b + topH, qrSize: cfg.size,
+        w: cfg.size + (pad + b)*2, h: cfg.size + (pad + b)*2 + topH + botH + subH
+      };
+    }
+
+    async function renderQrCanvas(cfg, payload, scale = 1) {
+      const L = getQrLayout(cfg);
+      const W = Math.round(L.w * scale), H = Math.round(L.h * scale), QS = Math.round(L.qrSize * scale);
+      const QX = Math.round(L.qrX * scale), QY = Math.round(L.qrY * scale);
+      const pLogo = cfg.logo.url ? await processLogoUrl(cfg.logo, cfg.size) : '';
+      const grad = cfg.useGrad ? (cfg.gradDir === 'radial'
+        ? { type:'radial', colorStops:[{offset:0,color:cfg.fg},{offset:1,color:cfg.grad2}] }
+        : { type:'linear', rotation: cfg.gradDir==='linear-horizontal'?0:cfg.gradDir==='linear-vertical'?Math.PI/2:Math.PI/4, colorStops:[{offset:0,color:cfg.fg},{offset:1,color:cfg.grad2}] })
+        : undefined;
+      const qr = new window.QRCodeStyling({
+        width: QS, height: QS, type: 'canvas', data: payload || 'https://jkmedit.in',
+        margin: Math.round((cfg.margin / cfg.size) * QS),
+        qrOptions: { errorCorrectionLevel: cfg.ec },
+        image: (pLogo && cfg.logo.ox === 0 && cfg.logo.oy === 0) ? pLogo : undefined,
+        imageOptions: { hideBackgroundDots:true, imageSize: Math.min(0.45, Math.max(cfg.logo.w, cfg.logo.h)/100), margin:2, crossOrigin:'anonymous' },
+        dotsOptions: { type: cfg.dotStyle, color: cfg.fg, gradient: grad },
+        cornersSquareOptions: { type: cfg.eyeOuter, color: cfg.useEyeColor ? cfg.eyeOuterColor : cfg.fg },
+        cornersDotOptions: { type: cfg.eyeInner, color: cfg.useEyeColor ? cfg.eyeInnerColor : cfg.fg },
+        backgroundOptions: { color: (cfg.transparent || cfg.bgImg) ? 'rgba(0,0,0,0)' : cfg.bg }
+      });
+      const blob = await qr.getRawData('png');
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = await loadImg(url);
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        if (L.hasF) {
+          const r = cfg.frame.rad * scale, t = cfg.frame.thick * scale;
+          ctx.beginPath();
+          ctx.roundRect(t/2, t/2, W - t, H - t, r);
+          if (!cfg.transparent) { ctx.fillStyle = cfg.frame.bg; ctx.fill(); }
+          if (t > 0) { ctx.strokeStyle = cfg.frame.color; ctx.lineWidth = t; ctx.stroke(); }
+        } else if (!cfg.transparent && !cfg.bgImg) {
+          ctx.fillStyle = cfg.bg; ctx.fillRect(0, 0, W, H);
+        }
+        if (cfg.bgImg) {
+          const bi = await loadImg(cfg.bgImg);
+          ctx.save(); ctx.globalAlpha = 0.28; ctx.drawImage(bi, QX, QY, QS, QS); ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(QX + QS/2, QY + QS/2);
+        ctx.rotate((cfg.rotation * Math.PI) / 180);
+        ctx.drawImage(img, -QS/2, -QS/2, QS, QS);
+        ctx.restore();
+        if (pLogo && (cfg.logo.ox !== 0 || cfg.logo.oy !== 0)) {
+          const li = await loadImg(pLogo);
+          const lw = (QS * cfg.logo.w)/100, lh = (QS * cfg.logo.h)/100;
+          ctx.drawImage(li, QX + (QS-lw)/2 + (QS*cfg.logo.ox)/100, QY + (QS-lh)/2 + (QS*cfg.logo.oy)/100, lw, lh);
+        }
+        const fSize = Math.round(cfg.frame.fontSize * scale);
+        const pad = (L.hasF ? cfg.frame.pad + cfg.frame.thick : 12) * scale;
+        const tx = cfg.frame.align === 'left' ? pad : cfg.frame.align === 'right' ? W - pad : W/2;
+        ctx.textAlign = cfg.frame.align; ctx.textBaseline = 'middle';
+        if (L.hasF && cfg.frame.top.trim()) {
+          ctx.fillStyle = cfg.frame.color; ctx.font = `700 ${fSize}px "${cfg.frame.font}", sans-serif`;
+          ctx.fillText(cfg.frame.top.trim(), tx, (cfg.frame.thick + cfg.frame.pad)*scale + (L.topH*scale)/2, W - pad*2);
+        }
+        if (L.hasF && cfg.frame.bot.trim()) {
+          ctx.fillStyle = cfg.frame.color; ctx.font = `700 ${fSize}px "${cfg.frame.font}", sans-serif`;
+          ctx.fillText(cfg.frame.bot.trim(), tx, QY + QS + (L.botH*scale)/2 + 2*scale, W - pad*2);
+        }
+        if (cfg.frame.sub.trim()) {
+          ctx.fillStyle = cfg.fg; ctx.font = `500 ${Math.max(12, Math.round(fSize*0.82))}px "${cfg.frame.font}", sans-serif`;
+          ctx.fillText(cfg.frame.sub.trim(), tx, QY + QS + L.botH*scale + (L.subH*scale)/2, W - pad*2);
+        }
+        return c;
+      } finally { URL.revokeObjectURL(url); }
+    }
+
+    async function renderQrSvgString(cfg, payload) {
+      const L = getQrLayout(cfg);
+      const pLogo = cfg.logo.url ? await processLogoUrl(cfg.logo, cfg.size) : '';
+      const qr = new window.QRCodeStyling({
+        width: cfg.size, height: cfg.size, type: 'svg', data: payload || 'https://jkmedit.in',
+        margin: cfg.margin, qrOptions: { errorCorrectionLevel: cfg.ec },
+        image: (pLogo && cfg.logo.ox === 0 && cfg.logo.oy === 0) ? pLogo : undefined,
+        imageOptions: { hideBackgroundDots:true, imageSize: Math.min(0.45, Math.max(cfg.logo.w, cfg.logo.h)/100), margin:2, crossOrigin:'anonymous' },
+        dotsOptions: { type: cfg.dotStyle, color: cfg.fg },
+        cornersSquareOptions: { type: cfg.eyeOuter, color: cfg.useEyeColor ? cfg.eyeOuterColor : cfg.fg },
+        cornersDotOptions: { type: cfg.eyeInner, color: cfg.useEyeColor ? cfg.eyeInnerColor : cfg.fg },
+        backgroundOptions: { color: (cfg.transparent || cfg.bgImg) ? 'rgba(0,0,0,0)' : cfg.bg }
+      });
+      const blob = await qr.getRawData('svg');
+      const innerDoc = new DOMParser().parseFromString(await blob.text(), 'image/svg+xml');
+      const inner = innerDoc.documentElement ? innerDoc.documentElement.innerHTML : '';
+      const out = [`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${L.w}" height="${L.h}" viewBox="0 0 ${L.w} ${L.h}">`];
+      if (L.hasF) out.push(`<rect x="${cfg.frame.thick/2}" y="${cfg.frame.thick/2}" width="${L.w-cfg.frame.thick}" height="${L.h-cfg.frame.thick}" rx="${cfg.frame.rad}" fill="${cfg.transparent?'none':escXml(cfg.frame.bg)}" stroke="${escXml(cfg.frame.color)}" stroke-width="${cfg.frame.thick}" />`);
+      else if (!cfg.transparent) out.push(`<rect x="0" y="0" width="${L.w}" height="${L.h}" fill="${escXml(cfg.bg)}" />`);
+      out.push(`<g transform="translate(${L.qrX},${L.qrY}) rotate(${cfg.rotation} ${L.qrSize/2} ${L.qrSize/2})">${inner}</g>`);
+      if (L.hasF && cfg.frame.bot.trim()) out.push(`<text x="${L.w/2}" y="${L.qrY+L.qrSize+L.botH/2}" text-anchor="middle" dominant-baseline="central" fill="${escXml(cfg.frame.color)}" font-family="${escXml(cfg.frame.font)}" font-size="${cfg.frame.fontSize}" font-weight="700">${escXml(cfg.frame.bot.trim())}</text>`);
+      out.push('</svg>');
+      return out.join('');
+    }
+
+    let qrRenderTimer = null;
+    function scheduleQrRender() {
+      clearTimeout(qrRenderTimer);
+      qrRenderTimer = setTimeout(doQrRender, 80);
+    }
+
+    async function doQrRender() {
+      const res = buildQrPayload(qrState.template, qrState.fields);
+      const errEl = $('qrValidationErr');
+      const stage = $('qrPreviewInner');
+      $('upiNotice').classList.toggle('hidden', qrState.template !== 'upi');
+      $('qrCapacityInfo').textContent = `Characters: ${res.payload.length} · Payload bytes: ${new Blob([res.payload]).size}`;
+
+      const ratio = qrState.transparent ? 21 : contrastRatio(qrState.fg, qrState.bg);
+      $('qrContrastText').textContent = `${ratio}:1 (${ratio >= 7 ? 'excellent' : ratio >= 3 ? 'good' : 'poor'})`;
+      $('accSubColors').textContent = `Contrast ${ratio}:1 · ${qrState.transparent ? 'Transparent' : qrState.bg}`;
+
+      const warns = [];
+      if (!qrState.transparent && ratio < 4.5) warns.push('Low foreground/background contrast may fail in dim lighting.');
+      if (qrState.logo.url && (qrState.ec === 'L' || qrState.ec === 'M')) warns.push('With a logo, Error Correction H (30%) is recommended.');
+      const wUl = $('qrWarningsList');
+      wUl.innerHTML = warns.map((w) => `<li>${esc(w)}</li>`).join('');
+      wUl.classList.toggle('hidden', warns.length === 0);
+
+      if (!res.valid) {
+        errEl.textContent = res.error; errEl.classList.remove('hidden');
+        stage.innerHTML = `<div style="font-size:12px;color:var(--text-sub);text-align:center">${esc(res.error)}</div>`;
+        lastQrCanvas = null; lastQrDataUrl = '';
+        return;
+      }
+      errEl.classList.add('hidden');
+      try {
+        const canvas = await renderQrCanvas(qrState, res.payload, 1);
+        lastQrCanvas = canvas;
+        lastQrDataUrl = canvas.toDataURL('image/png');
+        let html = `<img src="${lastQrDataUrl}" alt="Generated QR code" style="width:${Math.round(300 * qrZoom)}px;max-width:100%;height:auto;border-radius:8px" />`;
+        if (qrCompare) {
+          const base = await renderQrCanvas({ ...defaultQrState(), size:220, template:qrState.template, fields:qrState.fields }, res.payload, 1);
+          html += `<img src="${base.toDataURL('image/png')}" alt="Baseline QR" style="width:170px;border-radius:8px;border:1px solid var(--border)" />`;
+        }
+        stage.innerHTML = html;
+      } catch (e) {
+        stage.innerHTML = `<div class="notice notice-err">${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- BARCODE RENDERER ---------------- */
+    function renderBarcodeSvg(cfg) {
+      const check = validateBarcode(cfg.format, cfg.value);
+      if (!check.valid) return { svg:'', val:'', err:check.err };
+      if (cfg.format === 'CODE93') {
+        const bin = encodeCode93(check.val);
+        const bw = cfg.width, m = cfg.margin, txtH = cfg.showText ? cfg.fontSize + 12 : 0;
+        const w = Math.ceil(bin.length * bw + m * 2), h = Math.ceil(cfg.height + m * 2 + txtH);
+        const by = cfg.showText && cfg.textPos === 'top' ? m + txtH : m;
+        let rects = '';
+        for (let i = 0; i < bin.length; ) {
+          if (bin[i] === '1') {
+            let r = 1; while (bin[i+r] === '1') r++;
+            rects += `<rect x="${(m + i*bw).toFixed(2)}" y="${by}" width="${(r*bw).toFixed(2)}" height="${cfg.height}" fill="${escXml(cfg.lineColor)}" />`;
+            i += r;
+          } else i++;
+        }
+        const bg = cfg.transparent ? '' : `<rect x="0" y="0" width="${w}" height="${h}" fill="${escXml(cfg.bg)}" />`;
+        const txt = cfg.showText ? `<text x="${w/2}" y="${cfg.textPos==='top'?m+cfg.fontSize:by+cfg.height+cfg.fontSize+4}" text-anchor="middle" fill="${escXml(cfg.lineColor)}" font-family="JetBrains Mono,monospace" font-size="${cfg.fontSize}" font-weight="700">${escXml(cfg.customText.trim() || check.val)}</text>` : '';
+        return { svg:`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${bg}${rects}${txt}</svg>`, val:check.val, info:check.info };
+      }
+      const svgNode = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      try {
+        window.JsBarcode(svgNode, check.val, {
+          format: cfg.format, width: cfg.width, height: cfg.height, margin: cfg.margin,
+          displayValue: cfg.showText, text: cfg.customText.trim() || undefined,
+          textPosition: cfg.textPos, font: 'JetBrains Mono', fontSize: cfg.fontSize, fontOptions: 'bold',
+          lineColor: cfg.lineColor, background: cfg.transparent ? 'transparent' : cfg.bg
+        });
+        return { svg: new XMLSerializer().serializeToString(svgNode), val:check.val, info:check.info };
+      } catch (e) {
+        return { svg:'', val:'', err: e.message || 'Invalid barcode input.' };
+      }
+    }
+
+    async function renderBarcodeCanvas(cfg, scale = 2) {
+      const res = renderBarcodeSvg(cfg);
+      if (res.err) throw new Error(res.err);
+      const blob = new Blob([res.svg], { type:'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = await loadImg(url);
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = c.getContext('2d');
+        if (!cfg.transparent) { ctx.fillStyle = cfg.bg; ctx.fillRect(0,0,c.width,c.height); }
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        return { canvas:c, val:res.val };
+      } finally { URL.revokeObjectURL(url); }
+    }
+
+    function updateBarcodeView() {
+      const meta = BARCODE_FORMATS.find((f) => f.id === bcState.format);
+      $('bcFormatDesc').textContent = meta.desc;
+      $('bcHintText').textContent = `Format rule: ${meta.hint}`;
+      $('bcCharCount').textContent = `${bcState.value.length} chars`;
+      $('bcGs1Notice').classList.toggle('hidden', !meta.gs1);
+      document.querySelectorAll('#bcFormatGrid .choice-btn').forEach((b) => b.classList.toggle('active', b.dataset.fmt === bcState.format));
+
+      const res = renderBarcodeSvg(bcState);
+      const ban = $('bcValidationBanner');
+      if (res.err) {
+        ban.className = 'notice notice-err'; ban.textContent = res.err;
+        $('bcPreviewStage').innerHTML = `<div style="color:var(--danger);font-size:12px">${esc(res.err)}</div>`;
+        lastBcSvg = '';
+      } else {
+        ban.className = 'notice notice-ok';
+        ban.innerHTML = `Valid ${esc(meta.label)}: <strong class="mono">${esc(res.val)}</strong>${res.info ? ' — ' + esc(res.info) : ''}`;
+        lastBcSvg = res.svg;
+        const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(res.svg)}`;
+        $('bcPreviewStage').innerHTML = `<img src="${uri}" alt="${esc(meta.label)} barcode" style="transform:scale(${bcZoom});max-width:100%" />`;
+      }
+    }
+
+    /* ---------------- UI INITIALIZATION ---------------- */
+    function renderTemplateButtons() {
+      const cats = ['All','Core','Communication','Social','Business & Pay','Events & Media'];
+      $('qrCategoryBar').innerHTML = cats.map((c) => `<button type="button" class="cat-pill ${activeCat===c?'active':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+      const list = activeCat === 'All' ? QR_TEMPLATES : QR_TEMPLATES.filter((t) => t.cat === activeCat);
+      $('qrTemplateGrid').innerHTML = list.map((t) => `<button type="button" class="choice-btn ${qrState.template===t.id?'active':''}" data-tpl="${t.id}">${esc(t.label)}</button>`).join('');
+      const active = QR_TEMPLATES.find((t) => t.id === qrState.template);
+      $('qrTemplateDesc').textContent = active.desc;
+      $('accSubContent').textContent = active.label;
+
+      $('qrFieldsContainer').innerHTML = active.fields.map((f) => {
+        const val = qrState.fields[f.k] ?? f.def ?? '';
+        const wide = f.t === 'textarea' || active.fields.length === 1 ? 'grid-column:1 / -1' : '';
+        if (f.t === 'textarea') return `<div style="${wide}"><label class="field-label" for="qrf-${f.k}">${esc(f.l)}</label><textarea id="qrf-${f.k}" rows="3" class="input" data-k="${f.k}" placeholder="${esc(f.p||'')}">${esc(val)}</textarea></div>`;
+        if (f.t === 'select') return `<div style="${wide}"><label class="field-label" for="qrf-${f.k}">${esc(f.l)}</label><select id="qrf-${f.k}" class="input" data-k="${f.k}">${f.opts.map(([ov,ol])=>`<option value="${esc(ov)}" ${val===ov?'selected':''}>${esc(ol)}</option>`).join('')}</select></div>`;
+        return `<div style="${wide}"><label class="field-label" for="qrf-${f.k}">${esc(f.l)}</label><input id="qrf-${f.k}" type="${f.t}" class="input" data-k="${f.k}" value="${esc(val)}" placeholder="${esc(f.p||'')}" /></div>`;
+      }).join('');
+    }
+
+    function syncQrUI() {
+      $('qrUndoBtn').disabled = qrUndo.length === 0;
+      $('qrRedoBtn').disabled = qrRedo.length === 0;
+      $('qrFg').value = qrState.fg; $('qrFgHex').value = qrState.fg;
+      $('qrBg').value = qrState.bg; $('qrBgHex').value = qrState.bg;
+      $('qrTransparent').checked = qrState.transparent;
+      $('qrUseGradient').checked = qrState.useGrad;
+      $('gradientControls').classList.toggle('hidden', !qrState.useGrad);
+      $('removeBgImgBtn').classList.toggle('hidden', !qrState.bgImg);
+      $('customEyeColorsBox').classList.toggle('hidden', !qrState.useEyeColor);
+      $('logoOptionsBox').classList.toggle('hidden', !qrState.logo.url);
+      $('removeLogoBtn').classList.toggle('hidden', !qrState.logo.url);
+      $('logoBorderOpts').classList.toggle('hidden', !qrState.logo.border);
+      $('accSubDots').textContent = `Dots: ${qrState.dotStyle} · Eyes: ${qrState.eyeOuter}/${qrState.eyeInner}`;
+      $('accSubFrame').textContent = qrState.frame.preset === 'none' ? 'No frame' : `${qrState.frame.preset} · ${qrState.frame.bot || qrState.frame.top}`;
+      $('accSubDim').textContent = `${qrState.size}px · Margin ${qrState.margin}px · EC ${qrState.ec} · ${qrState.rotation}°`;
+      $('qrSizeVal').textContent = qrState.size + 'px'; $('qrMarginVal').textContent = qrState.margin + 'px';
+      $('qrSize').value = qrState.size; $('qrMargin').value = qrState.margin;
+      document.querySelectorAll('#dotStyleGrid .choice-btn').forEach((b) => b.classList.toggle('active', b.dataset.dot === qrState.dotStyle));
+      document.querySelectorAll('#framePresetGrid .choice-btn').forEach((b) => b.classList.toggle('active', b.dataset.fp === qrState.frame.preset));
+      document.querySelectorAll('#ecGrid .choice-btn').forEach((b) => b.classList.toggle('active', b.dataset.ec === qrState.ec));
+      document.querySelectorAll('#rotGrid .choice-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.rot) === qrState.rotation));
+      document.querySelectorAll('#logoShapeGrid .choice-btn').forEach((b) => b.classList.toggle('active', b.dataset.shape === qrState.logo.shape));
+    }
+
+    // Keep QR screen anchored to clicked button so layout changes never push viewport downward
+    let pendingQrAnchor = null;
+    $('panel-qr').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) { pendingQrAnchor = null; return; }
+      pendingQrAnchor = {
+        btn,
+        top: btn.getBoundingClientRect().top,
+        cat: btn.dataset.cat || null,
+        tpl: btn.dataset.tpl || null,
+      };
+    }, true);
+    $('panel-qr').addEventListener('click', () => {
+      const a = pendingQrAnchor;
+      pendingQrAnchor = null;
+      if (!a) return;
+      let target = a.btn;
+      if (!target.isConnected && a.cat) target = $('qrCategoryBar').querySelector(`[data-cat="${CSS.escape(a.cat)}"]`);
+      else if (!target.isConnected && a.tpl) target = $('qrTemplateGrid').querySelector(`[data-tpl="${CSS.escape(a.tpl)}"]`);
+      if (!target || !target.isConnected) return;
+      const delta = target.getBoundingClientRect().top - a.top;
+      if (Math.abs(delta) > 1) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' });
+      }
+    }, false);
+
+    // Accordions
+    document.querySelectorAll('[data-acc]').forEach((card) => {
+      const btn = card.querySelector('.acc-btn'), body = card.querySelector('.acc-body');
+      btn.onclick = () => {
+        const opening = body.classList.contains('hidden');
+        document.querySelectorAll('[data-acc]').forEach((c) => {
+          c.querySelector('.acc-body').classList.add('hidden');
+          c.querySelector('.acc-btn').setAttribute('aria-expanded', 'false');
+        });
+        if (opening) { body.classList.remove('hidden'); btn.setAttribute('aria-expanded', 'true'); }
+      };
+    });
+
+    // Tabs
+    document.querySelectorAll('#workspaceTabs .tab-btn').forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+    function switchTab(id) {
+      document.querySelectorAll('#workspaceTabs .tab-btn').forEach((b) => {
+        const active = b.dataset.tab === id;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      ['qr','barcode','batch','print','scanner','saved'].forEach((t) => $('panel-'+t).classList.toggle('hidden', t !== id));
+    }
+
+    // Populate static grids
+    $('dotStyleGrid').innerHTML = [['square','Square'],['rounded','Rounded'],['dots','Circular'],['extra-rounded','Extra Round'],['classy','Classy'],['classy-rounded','Soft Classy']]
+      .map(([id,lbl]) => `<button type="button" class="choice-btn ${id==='square'?'active':''}" data-dot="${id}">${lbl}</button>`).join('');
+    $('framePresetGrid').innerHTML = FRAME_PRESETS.map((p) => `<button type="button" class="choice-btn ${p.id==='none'?'active':''}" data-fp="${p.id}">${esc(p.label)}</button>`).join('');
+    $('bcFormatGrid').innerHTML = BARCODE_FORMATS.map((f) => `<button type="button" class="choice-btn ${f.id==='CODE128'?'active':''}" data-fmt="${f.id}">${esc(f.label)}</button>`).join('');
+    $('batchBcFmt').innerHTML = BARCODE_FORMATS.map((f) => `<option value="${f.id}">${esc(f.label)} (${esc(f.hint)})</option>`).join('');
+
+    // QR Events
+    $('qrCategoryBar').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { activeCat = b.dataset.cat; renderTemplateButtons(); } };
+    $('qrTemplateGrid').onclick = (e) => {
+      const b = e.target.closest('[data-tpl]');
+      if (!b) return;
+      const tpl = QR_TEMPLATES.find((t) => t.id === b.dataset.tpl);
+      updateQr((s) => {
+        s.template = tpl.id;
+        s.fields = {};
+        tpl.fields.forEach((f) => { if (f.def !== undefined) s.fields[f.k] = f.def; });
+      });
+      renderTemplateButtons();
+    };
+    $('qrFieldsContainer').oninput = (e) => {
+      const k = e.target.dataset.k;
+      if (k) updateQr((s) => { s.fields[k] = e.target.value; }, false);
+    };
+    $('qrUndoBtn').onclick = () => { if (qrUndo.length) { qrRedo.push(structuredClone(qrState)); qrState = qrUndo.pop(); renderTemplateButtons(); syncQrUI(); scheduleQrRender(); } };
+    $('qrRedoBtn').onclick = () => { if (qrRedo.length) { qrUndo.push(structuredClone(qrState)); qrState = qrRedo.pop(); renderTemplateButtons(); syncQrUI(); scheduleQrRender(); } };
+    $('qrClearInputsBtn').onclick = () => { updateQr((s) => { s.fields = {}; }); renderTemplateButtons(); };
+    $('qrResetBtn').onclick = () => { updateQr(() => { qrState = defaultQrState(); }); renderTemplateButtons(); toast('ok', 'Reset QR settings.'); };
+    $('quickRandUrl').onclick = () => { updateQr((s) => { s.template='url'; s.fields={ url:`https://jkmedit.in/qr/${Math.random().toString(36).slice(2,8)}` }; }); renderTemplateButtons(); };
+    $('quickUuid').onclick = () => { updateQr((s) => { s.template='text'; s.fields={ text:(crypto.randomUUID?crypto.randomUUID():String(Date.now())) }; }); renderTemplateButtons(); };
+    $('quickSerial').onclick = () => {
+      const pref = ($('serialPrefix').value || 'JKM').trim();
+      const code = `${pref}-${String(seqCounter).padStart(5,'0')}`;
+      seqCounter++; $('quickSerial').textContent = `Next Serial #${seqCounter}`;
+      updateQr((s) => { s.template='text'; s.fields={ text:code }; }); renderTemplateButtons();
+    };
+    $('copyRawPayloadBtn').onclick = async () => {
+      const r = buildQrPayload(qrState.template, qrState.fields);
+      try { await navigator.clipboard.writeText(r.payload); toast('ok', 'Copied encoded payload.'); } catch { toast('warn', 'Clipboard unavailable.'); }
+    };
+
+    $('qrFg').oninput = (e) => updateQr((s) => { s.fg = e.target.value; });
+    $('qrFgHex').oninput = (e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) updateQr((s) => { s.fg = e.target.value; }); };
+    $('qrBg').oninput = (e) => updateQr((s) => { s.bg = e.target.value; });
+    $('qrBgHex').oninput = (e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) updateQr((s) => { s.bg = e.target.value; }); };
+    $('qrTransparent').onchange = (e) => updateQr((s) => { s.transparent = e.target.checked; });
+    $('qrUseGradient').onchange = (e) => updateQr((s) => { s.useGrad = e.target.checked; });
+    $('qrGrad2').oninput = (e) => updateQr((s) => { s.grad2 = e.target.value; });
+    $('qrGradDir').onchange = (e) => updateQr((s) => { s.gradDir = e.target.value; });
+    $('qrBgImgInput').onchange = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => updateQr((s) => { s.bgImg = String(r.result); }); r.readAsDataURL(f);
+    };
+    $('removeBgImgBtn').onclick = () => updateQr((s) => { s.bgImg = ''; });
+
+    $('dotStyleGrid').onclick = (e) => { const b = e.target.closest('[data-dot]'); if (b) updateQr((s) => { s.dotStyle = b.dataset.dot; }); };
+    $('eyeOuterStyle').onchange = (e) => updateQr((s) => { s.eyeOuter = e.target.value; });
+    $('eyeInnerStyle').onchange = (e) => updateQr((s) => { s.eyeInner = e.target.value; });
+    $('useCustomEyeColors').onchange = (e) => updateQr((s) => { s.useEyeColor = e.target.checked; });
+    $('eyeOuterColor').oninput = (e) => updateQr((s) => { s.eyeOuterColor = e.target.value; });
+    $('eyeInnerColor').oninput = (e) => updateQr((s) => { s.eyeInnerColor = e.target.value; });
+
+    async function handleLogoUpload(file) {
+      if (!file || file.size > 5*1024*1024) { toast('err', 'Logo must be <= 5 MB.'); return; }
+      try {
+        let url = '';
+        if (file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml') url = sanitizeSvg(await file.text());
+        else url = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(file); });
+        updateQr((s) => { s.logo.url = url; if (s.ec === 'L' || s.ec === 'M') s.ec = 'H'; });
+        toast('ok', 'Logo added and Error Correction set to H.');
+      } catch (err) { toast('err', err.message); }
+    }
+    $('logoFileInput').onchange = (e) => handleLogoUpload(e.target.files[0]);
+    $('logoDropZone').ondragover = (e) => { e.preventDefault(); };
+    $('logoDropZone').ondrop = (e) => { e.preventDefault(); handleLogoUpload(e.dataTransfer.files[0]); };
+    $('removeLogoBtn').onclick = () => updateQr((s) => { s.logo.url = ''; });
+    $('logoShapeGrid').onclick = (e) => { const b = e.target.closest('[data-shape]'); if (b) updateQr((s) => { s.logo.shape = b.dataset.shape; }); };
+    [['logoWidth','w','logoWidthVal','%'],['logoHeight','h','logoHeightVal','%'],['logoOffX','ox','logoOffXVal','%'],['logoOffY','oy','logoOffYVal','%'],['logoPad','pad','logoPadVal','px'],['logoRad','rad','logoRadVal','px']]
+      .forEach(([id,k,vid,unit]) => { $(id).oninput = (e) => { $(vid).textContent = e.target.value + unit; updateQr((s) => { s.logo[k] = Number(e.target.value); }); }; });
+    $('logoWhiteBg').onchange = (e) => updateQr((s) => { s.logo.whiteBg = e.target.checked; });
+    $('logoRemoveWhite').onchange = (e) => updateQr((s) => { s.logo.removeWhite = e.target.checked; });
+    $('logoBorder').onchange = (e) => updateQr((s) => { s.logo.border = e.target.checked; });
+    $('logoBorderColor').oninput = (e) => updateQr((s) => { s.logo.bColor = e.target.value; });
+    $('logoBorderThick').oninput = (e) => updateQr((s) => { s.logo.bThick = Number(e.target.value); });
+
+    $('framePresetGrid').onclick = (e) => {
+      const b = e.target.closest('[data-fp]'); if (!b) return;
+      const p = FRAME_PRESETS.find((x) => x.id === b.dataset.fp);
+      updateQr((s) => {
+        s.frame.preset = p.id; s.frame.top = p.top; s.frame.bot = p.bot;
+        s.frame.color = p.color; s.frame.bg = p.bg; s.frame.thick = p.thick; s.frame.rad = p.rad;
+      });
+      $('frameTop').value = p.top; $('frameBottom').value = p.bot; $('frameColor').value = p.color;
+      $('frameBg').value = p.bg; $('frameThick').value = p.thick; $('frameRad').value = p.rad;
+    };
+    $('frameTop').oninput = (e) => updateQr((s) => { s.frame.top = e.target.value; });
+    $('frameBottom').oninput = (e) => updateQr((s) => { s.frame.bot = e.target.value; });
+    $('frameColor').oninput = (e) => updateQr((s) => { s.frame.color = e.target.value; });
+    $('frameBg').oninput = (e) => updateQr((s) => { s.frame.bg = e.target.value; });
+    $('frameThick').oninput = (e) => updateQr((s) => { s.frame.thick = Number(e.target.value); });
+    $('frameRad').oninput = (e) => updateQr((s) => { s.frame.rad = Number(e.target.value); });
+    $('frameSubText').oninput = (e) => updateQr((s) => { s.frame.sub = e.target.value; });
+    $('frameFont').onchange = (e) => updateQr((s) => { s.frame.font = e.target.value; });
+    $('frameFontSize').oninput = (e) => updateQr((s) => { s.frame.fontSize = Number(e.target.value) || 16; });
+    $('frameAlign').onchange = (e) => updateQr((s) => { s.frame.align = e.target.value; });
+
+    $('qrSize').oninput = (e) => updateQr((s) => { s.size = Number(e.target.value); });
+    $('qrMargin').oninput = (e) => updateQr((s) => { s.margin = Number(e.target.value); });
+    $('ecGrid').onclick = (e) => { const b = e.target.closest('[data-ec]'); if (b) updateQr((s) => { s.ec = b.dataset.ec; }); };
+    $('rotGrid').onclick = (e) => { const b = e.target.closest('[data-rot]'); if (b) updateQr((s) => { s.rotation = Number(b.dataset.rot); }); };
+
+    // Preview toolbar & exports
+    $('qrZoomOut').onclick = () => { qrZoom = Math.max(0.5, qrZoom - 0.15); $('qrZoomReset').textContent = Math.round(qrZoom*100)+'%'; doQrRender(); };
+    $('qrZoomIn').onclick = () => { qrZoom = Math.min(1.8, qrZoom + 0.15); $('qrZoomReset').textContent = Math.round(qrZoom*100)+'%'; doQrRender(); };
+    $('qrZoomReset').onclick = () => { qrZoom = 1; $('qrZoomReset').textContent = '100%'; doQrRender(); };
+    $('qrCheckerBtn').onclick = () => { qrChecker = !qrChecker; $('qrPreviewStage').classList.toggle('checkerboard', qrChecker); };
+    $('qrCompareBtn').onclick = () => { qrCompare = !qrCompare; doQrRender(); };
+    $('qrFullBtn').onclick = () => { if (lastQrDataUrl) { $('fullscreenImg').src = lastQrDataUrl; $('fullscreenModal').classList.remove('hidden'); } };
+    $('closeFullModalBtn').onclick = () => $('fullscreenModal').classList.add('hidden');
+
+    $('qrVerifyBtn').onclick = async () => {
+      const res = buildQrPayload(qrState.template, qrState.fields);
+      if (!res.valid) return;
+      const c = await renderQrCanvas(qrState, res.payload, 2);
+      const imgD = c.getContext('2d').getImageData(0,0,c.width,c.height);
+      const dec = window.jsQR(imgD.data, imgD.width, imgD.height, { inversionAttempts:'attemptBoth' });
+      const box = $('qrScanResult');
+      box.classList.remove('hidden');
+      if (dec && dec.data) {
+        box.className = 'notice notice-ok';
+        box.innerHTML = `<strong>Verified by jsQR:</strong> <span class="mono">${esc(dec.data)}</span>`;
+        toast('ok', 'QR passed live scannability check.');
+      } else {
+        box.className = 'notice notice-err';
+        box.textContent = 'Could not decode QR. Increase contrast, use EC H, or reduce logo size.';
+        toast('warn', 'Scannability test failed.');
+      }
+    };
+
+    async function exportQr(fmt) {
+      const res = buildQrPayload(qrState.template, qrState.fields);
+      if (!res.valid) { toast('err', res.error); return; }
+      const name = `jkm-qr-${qrState.template}-${Date.now()}`;
+      if (fmt === 'svg') {
+        const svg = await renderQrSvgString(qrState, res.payload);
+        downloadBlob(new Blob([svg], { type:'image/svg+xml;charset=utf-8' }), name+'.svg');
+      } else {
+        const scale = Number($('qrExportScale').value) || 2;
+        const c = await renderQrCanvas(qrState, res.payload, scale);
+        if (fmt === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:$('qrPdfFormat').value, compress:true });
+          const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+          const side = Math.min(pw - 30, ph - 30);
+          const asp = c.width / c.height;
+          let dw = side, dh = dw / asp;
+          if (dh > side) { dh = side; dw = dh * asp; }
+          doc.addImage(c.toDataURL('image/png'), 'PNG', (pw-dw)/2, (ph-dh)/2, dw, dh);
+          doc.save(name+'.pdf');
+        } else {
+          let target = c;
+          if (fmt === 'jpeg') {
+            target = document.createElement('canvas'); target.width = c.width; target.height = c.height;
+            const ctx = target.getContext('2d'); ctx.fillStyle = qrState.bg || '#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(c,0,0);
+          }
+          const mime = fmt === 'jpeg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png';
+          target.toBlob((b) => downloadBlob(b, `${name}.${fmt==='jpeg'?'jpg':fmt}`), mime, 0.95);
+        }
+      }
+      pushHistory('qr', qrState.template.toUpperCase(), res.payload);
+      toast('ok', `Downloaded QR ${fmt.toUpperCase()}.`);
+    }
+    $('dlQrPng').onclick = () => exportQr('png');
+    $('dlQrSvg').onclick = () => exportQr('svg');
+    $('dlQrPdf').onclick = () => exportQr('pdf');
+    $('dlQrJpg').onclick = () => exportQr('jpeg');
+    $('dlQrWebp').onclick = () => exportQr('webp');
+    $('copyQrPngBtn').onclick = async () => {
+      if (!lastQrCanvas) return;
+      try {
+        const b = await new Promise((res) => lastQrCanvas.toBlob(res, 'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
+        toast('ok', 'QR image copied to clipboard.');
+      } catch { toast('warn', 'Clipboard image copy denied by browser.'); }
+    };
+    $('sendQrPrintBtn').onclick = async () => {
+      const res = buildQrPayload(qrState.template, qrState.fields);
+      if (!res.valid) { toast('err', res.error); return; }
+      const c = await renderQrCanvas(qrState, res.payload, 2);
+      printQueue.push({ id:'pq-'+Date.now(), dataUrl:c.toDataURL('image/png'), label:qrState.frame.bot || qrState.template.toUpperCase(), sub:res.payload });
+      renderPrintStudio(); switchTab('print'); toast('ok', 'Added QR code to Print Studio.');
+    };
+
+    /* ---------------- BARCODE EVENTS ---------------- */
+    $('bcFormatGrid').onclick = (e) => {
+      const b = e.target.closest('[data-fmt]'); if (!b) return;
+      bcState.format = b.dataset.fmt;
+      if (!validateBarcode(bcState.format, bcState.value).valid) {
+        bcState.value = BARCODE_FORMATS.find((f) => f.id === bcState.format).sample;
+        $('bcValueInput').value = bcState.value;
+      }
+      updateBarcodeView();
+    };
+    $('bcValueInput').oninput = (e) => { bcState.value = e.target.value; updateBarcodeView(); };
+    $('bcSampleBtn').onclick = () => { bcState.value = BARCODE_FORMATS.find((f) => f.id === bcState.format).sample; $('bcValueInput').value = bcState.value; updateBarcodeView(); };
+    $('bcRandomBtn').onclick = () => { bcState.value = randomBarcode(bcState.format); $('bcValueInput').value = bcState.value; updateBarcodeView(); };
+    $('bcClearBtn').onclick = () => { bcState.value = ''; $('bcValueInput').value = ''; updateBarcodeView(); };
+    $('bcResetBtn').onclick = () => {
+      bcState = defaultBcState();
+      $('bcValueInput').value = bcState.value; $('bcWidth').value = bcState.width;
+      $('bcHeight').value = bcState.height; $('bcMargin').value = bcState.margin;
+      updateBarcodeView(); toast('ok', 'Reset barcode settings.');
+    };
+    $('bcWidth').oninput = (e) => { bcState.width = Number(e.target.value); $('bcWidthVal').textContent = e.target.value; updateBarcodeView(); };
+    $('bcHeight').oninput = (e) => { bcState.height = Number(e.target.value); $('bcHeightVal').textContent = e.target.value+'px'; updateBarcodeView(); };
+    $('bcMargin').oninput = (e) => { bcState.margin = Number(e.target.value); $('bcMarginVal').textContent = e.target.value+'px'; updateBarcodeView(); };
+    $('bcLineColor').oninput = (e) => { bcState.lineColor = e.target.value; updateBarcodeView(); };
+    $('bcBgColor').oninput = (e) => { bcState.bg = e.target.value; updateBarcodeView(); };
+    $('bcTransparent').onchange = (e) => { bcState.transparent = e.target.checked; updateBarcodeView(); };
+    $('bcShowText').onchange = (e) => { bcState.showText = e.target.checked; $('bcTextOpts').classList.toggle('hidden', !bcState.showText); updateBarcodeView(); };
+    $('bcCustomText').oninput = (e) => { bcState.customText = e.target.value; updateBarcodeView(); };
+    $('bcFontSize').oninput = (e) => { bcState.fontSize = Number(e.target.value) || 16; updateBarcodeView(); };
+    $('bcTextPos').onchange = (e) => { bcState.textPos = e.target.value; updateBarcodeView(); };
+    $('bcZoomOut').onclick = () => { bcZoom = Math.max(0.5, bcZoom - 0.15); $('bcZoomReset').textContent = Math.round(bcZoom*100)+'%'; updateBarcodeView(); };
+    $('bcZoomIn').onclick = () => { bcZoom = Math.min(1.8, bcZoom + 0.15); $('bcZoomReset').textContent = Math.round(bcZoom*100)+'%'; updateBarcodeView(); };
+    $('bcZoomReset').onclick = () => { bcZoom = 1; $('bcZoomReset').textContent = '100%'; updateBarcodeView(); };
+    $('bcCheckerBtn').onclick = () => { bcChecker = !bcChecker; $('bcPreviewStage').classList.toggle('checkerboard', bcChecker); };
+
+    async function exportBarcode(fmt) {
+      if (!lastBcSvg) { toast('err', 'Fix barcode validation first.'); return; }
+      const name = `jkm-barcode-${bcState.format.toLowerCase()}-${Date.now()}`;
+      if (fmt === 'svg') {
+        downloadBlob(new Blob([lastBcSvg], { type:'image/svg+xml;charset=utf-8' }), name+'.svg');
+        pushHistory('barcode', bcState.format, bcState.value);
+      } else {
+        const { canvas, val } = await renderBarcodeCanvas(bcState, Number($('bcExportScale').value) || 2);
+        if (fmt === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:$('bcPdfSize').value, compress:true });
+          const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+          const asp = canvas.width / canvas.height;
+          let dw = pw - 36, dh = dw / asp;
+          if (dh > ph - 36) { dh = ph - 36; dw = dh * asp; }
+          doc.addImage(canvas.toDataURL('image/png'), 'PNG', (pw-dw)/2, (ph-dh)/2, dw, dh);
+          doc.save(name+'.pdf');
+        } else {
+          const mime = fmt === 'jpeg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png';
+          canvas.toBlob((b) => downloadBlob(b, `${name}.${fmt==='jpeg'?'jpg':fmt}`), mime, 0.95);
+        }
+        pushHistory('barcode', bcState.format, val);
+      }
+      toast('ok', `Downloaded barcode ${fmt.toUpperCase()}.`);
+    }
+    $('dlBcPng').onclick = () => exportBarcode('png');
+    $('dlBcSvg').onclick = () => exportBarcode('svg');
+    $('dlBcPdf').onclick = () => exportBarcode('pdf');
+    $('dlBcJpg').onclick = () => exportBarcode('jpeg');
+    $('dlBcWebp').onclick = () => exportBarcode('webp');
+    $('sendBcPrintBtn').onclick = async () => {
+      try {
+        const { canvas, val } = await renderBarcodeCanvas(bcState, 2);
+        printQueue.push({ id:'pq-'+Date.now(), dataUrl:canvas.toDataURL('image/png'), label:bcState.format, sub:val });
+        renderPrintStudio(); switchTab('print'); toast('ok', 'Added barcode to Print Studio.');
+      } catch (e) { toast('err', e.message); }
+    };
+
+    /* ---------------- BATCH STUDIO ---------------- */
+    function getBatchRecords() {
+      const fmt = $('batchBcFmt').value || 'CODE128';
+      let pairs = [];
+      if (sheetRows.length > 0 && $('batchDataCol').value) {
+        const dc = $('batchDataCol').value, lc = $('batchLabelCol').value;
+        pairs = sheetRows.map((r) => [String(r[dc]||'').trim(), String(r[lc]||r[dc]||'').trim()]);
+      } else {
+        pairs = $('batchLinesInput').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+          const m = l.match(/^([^|\t]+)[|\t](.+)$/);
+          return m ? [m[1].trim(), m[2].trim()] : [l, l];
+        });
+      }
+      return pairs.map(([data, label], i) => {
+        if (!data) return { id:i, data:'', label, valid:false, err:'Empty' };
+        if (batchMode === 'barcode') {
+          const v = validateBarcode(fmt, data);
+          return { id:i, data:v.val||data, label, valid:v.valid, err:v.err };
+        }
+        return { id:i, data, label, valid:true };
+      });
+    }
+
+    function updateBatchTable() {
+      const recs = getBatchRecords();
+      const valid = recs.filter((r) => r.valid).length;
+      $('batchStats').textContent = `Valid: ${valid} · Invalid: ${recs.length - valid}`;
+      $('batchGenerateBtn').textContent = `Generate ${valid} Valid Codes`;
+      $('batchGenerateBtn').disabled = valid === 0;
+      $('batchTableBody').innerHTML = recs.slice(0, 200).map((r, i) => `
+        <tr><td class="mono">${i+1}</td><td class="mono">${esc(r.data)}</td><td>${esc(r.label)}</td>
+        <td style="font-weight:700;color:${r.valid?'var(--success)':'var(--danger)'}">${r.valid?'Valid':esc(r.err)}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text-sub)">No rows</td></tr>';
+    }
+
+    $('batchModeQrBtn').onclick = () => {
+      batchMode = 'qr'; $('batchModeQrBtn').className = 'btn btn-primary'; $('batchModeBcBtn').className = 'btn';
+      $('batchBcFmtWrap').classList.add('hidden'); $('batchLoadSampleBtn').classList.add('hidden'); updateBatchTable();
+    };
+    $('batchModeBcBtn').onclick = () => {
+      batchMode = 'barcode'; $('batchModeBcBtn').className = 'btn btn-primary'; $('batchModeQrBtn').className = 'btn';
+      $('batchBcFmtWrap').classList.remove('hidden'); $('batchLoadSampleBtn').classList.remove('hidden'); updateBatchTable();
+    };
+    $('batchBcFmt').onchange = updateBatchTable;
+    $('batchLinesInput').oninput = updateBatchTable;
+    $('batchClearLinesBtn').onclick = () => { sheetRows=[]; $('batchColMap').classList.add('hidden'); $('batchLinesInput').value=''; updateBatchTable(); };
+    $('batchLoadSampleBtn').onclick = () => {
+      const m = BARCODE_FORMATS.find((f) => f.id === $('batchBcFmt').value);
+      sheetRows=[]; $('batchColMap').classList.add('hidden');
+      $('batchLinesInput').value = `${m.sample}|Sample 1\n${m.sample}|Sample 2`; updateBatchTable();
+    };
+    $('appendSeqBtn').onclick = () => {
+      const p = ($('seqPref').value||'ITEM').trim(), st = Number($('seqStart').value)||1, ct = Math.min(200, Number($('seqCount').value)||1), sf = ($('seqSuff').value||'').trim();
+      const lines = Array.from({length:ct}, (_,i) => `${p}-${String(st+i).padStart(4,'0')}${sf?'-'+sf:''}`);
+      $('batchLinesInput').value = ($('batchLinesInput').value.trim() ? $('batchLinesInput').value.trim() + '\n' : '') + lines.join('\n');
+      updateBatchTable();
+    };
+    $('batchFileInput').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const wb = window.XLSX.read(await f.arrayBuffer(), { type:'array' });
+        const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval:'' });
+        if (!rows.length) { toast('warn', 'Spreadsheet is empty.'); return; }
+        sheetHeaders = Object.keys(rows[0]); sheetRows = rows;
+        $('batchDataCol').innerHTML = sheetHeaders.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+        $('batchLabelCol').innerHTML = sheetHeaders.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+        if (sheetHeaders[1]) $('batchLabelCol').value = sheetHeaders[1];
+        $('batchColMap').classList.remove('hidden');
+        updateBatchTable(); toast('ok', `Imported ${rows.length} rows.`);
+      } catch { toast('err', 'Could not read CSV/XLSX.'); }
+    };
+    $('batchDataCol').onchange = updateBatchTable;
+    $('batchLabelCol').onchange = updateBatchTable;
+
+    $('batchGenerateBtn').onclick = async () => {
+      const targets = getBatchRecords().filter((r) => r.valid);
+      batchGenerated = [];
+      for (const rec of targets) {
+        if (batchMode === 'qr') {
+          const c = await renderQrCanvas({ ...qrState, size:280, frame:{ ...qrState.frame, sub: rec.label !== rec.data ? rec.label : qrState.frame.sub } }, rec.data, 1);
+          batchGenerated.push({ ...rec, url:c.toDataURL('image/png') });
+        } else {
+          const { canvas } = await renderBarcodeCanvas({ ...bcState, format:$('batchBcFmt').value, value:rec.data, customText: rec.label !== rec.data ? rec.label : '' }, 1.5);
+          batchGenerated.push({ ...rec, url:canvas.toDataURL('image/png') });
+        }
+      }
+      $('batchResultsCard').classList.remove('hidden');
+      $('batchResultsTitle').textContent = `Generated Results (${batchGenerated.length})`;
+      $('batchResultsGrid').innerHTML = batchGenerated.map((it) => `
+        <div class="notice" style="text-align:center">
+          <img src="${it.url}" alt="${esc(it.label)}" style="max-height:110px;max-width:100%;background:#fff;padding:4px;border-radius:6px" />
+          <div style="font-size:11px;font-weight:700;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.label)}</div>
+        </div>`).join('');
+      toast('ok', `Generated ${batchGenerated.length} codes.`);
+    };
+    $('batchZipBtn').onclick = async () => {
+      if (!batchGenerated.length) return;
+      const zip = new window.JSZip();
+      batchGenerated.forEach((it, i) => zip.file(`${String(i+1).padStart(3,'0')}_${it.label.replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,30)}.png`, it.url.split(',')[1], { base64:true }));
+      downloadBlob(await zip.generateAsync({ type:'blob' }), `jkm-batch-${batchMode}-${Date.now()}.zip`);
+      toast('ok', 'Downloaded ZIP archive.');
+    };
+    $('batchExportCsvBtn').onclick = () => {
+      const rows = [['#','Data','Label','Valid'], ...getBatchRecords().map((r,i) => [i+1, r.data, r.label, r.valid?'YES':'NO'])];
+      const csv = window.XLSX.utils.sheet_to_csv(window.XLSX.utils.aoa_to_sheet(rows));
+      downloadBlob(new Blob([csv], { type:'text/csv' }), `jkm-batch-${Date.now()}.csv`);
+    };
+    $('batchToPrintBtn').onclick = () => {
+      batchGenerated.forEach((g, i) => printQueue.push({ id:`bp-${Date.now()}-${i}`, dataUrl:g.url, label:g.label, sub:g.data }));
+      renderPrintStudio(); switchTab('print'); toast('ok', `Added ${batchGenerated.length} items to Print Studio.`);
+    };
+
+    /* ---------------- PRINT STUDIO ---------------- */
+    function renderPrintStudio() {
+      $('tabPrintLabel').textContent = printQueue.length ? `Print Studio (${printQueue.length})` : 'Print Studio';
+      $('prClearBtn').classList.toggle('hidden', printQueue.length === 0);
+      const copies = Math.max(1, Number($('prCopies').value) || 1);
+      const rows = Math.max(1, Number($('prRows').value) || 4), cols = Math.max(1, Number($('prCols').value) || 3);
+      const gap = Number($('prGap').value) || 6, margin = Number($('prMargin').value) || 12, codeMm = Number($('prCodeSize').value) || 38;
+      const expanded = printQueue.flatMap((it) => Array.from({length:copies}, (_,i) => ({
+        ...it, serial: $('prSerial').value ? `${$('prSerial').value}${copies>1?'-'+String(i+1).padStart(2,'0'):''}` : ''
+      })));
+      const perPage = rows * cols, pages = [];
+      for (let i = 0; i < expanded.length; i += perPage) pages.push(expanded.slice(i, i + perPage));
+      $('prQueueTitle').textContent = `Print Queue (${printQueue.length} unique · ${expanded.length} labels · ${pages.length||1} page)`;
+
+      $('prQueueGrid').innerHTML = printQueue.length ? printQueue.map((it) => `
+        <div class="notice" style="text-align:center;position:relative">
+          <button type="button" data-rm="${it.id}" aria-label="Remove ${esc(it.label)}" style="position:absolute;top:6px;right:6px;border:none;background:none;color:var(--danger);cursor:pointer;font-weight:700">&times;</button>
+          <img src="${it.dataUrl}" alt="${esc(it.label)}" style="height:56px;background:#fff;padding:2px;border-radius:4px" />
+          <div style="font-size:11px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.label)}</div>
+        </div>`).join('') : '<div class="notice" style="grid-column:1/-1;text-align:center">Queue empty. Add current QR/Barcode or send a batch.</div>';
+
+      const dims = $('prPaper').value === 'a4-landscape' ? [297,210] : $('prPaper').value === 'a5-portrait' ? [148,210] : [210,297];
+      $('prSheetPreviewWrap').innerHTML = pages.map((pg, idx) => `
+        <div class="print-sheet ${idx < pages.length-1 ? 'print-page-break' : ''}" style="width:100%;max-width:${Math.round(dims[0]*3.1)}px;padding:${margin}mm">
+          ${$('prTitle').value ? `<div style="text-align:center;font-weight:700;font-size:14px;margin-bottom:10px;border-bottom:1px solid #e5e7eb;padding-bottom:6px">${esc($('prTitle').value)}</div>` : ''}
+          <div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:${gap}mm">
+            ${pg.map((it) => `
+              <div class="print-cell">
+                ${$('prCompany').value ? `<div style="font-size:10px;font-weight:700;color:#0047AB">${esc($('prCompany').value)}</div>` : ''}
+                <img src="${it.dataUrl}" alt="${esc(it.label)}" style="width:${codeMm}mm;max-width:100%;height:auto;margin:4px 0" />
+                <div style="font-size:11px;font-weight:600">${esc($('prProduct').value || it.label)}</div>
+                ${it.serial ? `<div class="mono" style="font-size:10px;color:#444">${esc(it.serial)}</div>` : ''}
+                ${$('prShowVal').checked ? `<div class="mono" style="font-size:9px;color:#666;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.sub)}</div>` : ''}
+              </div>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    $('prQueueGrid').onclick = (e) => { const b = e.target.closest('[data-rm]'); if (b) { printQueue = printQueue.filter((x) => x.id !== b.dataset.rm); renderPrintStudio(); } };
+    $('prClearBtn').onclick = () => { printQueue = []; renderPrintStudio(); };
+    $('prAddQrBtn').onclick = () => $('sendQrPrintBtn').click();
+    $('prAddBcBtn').onclick = () => $('sendBcPrintBtn').click();
+    ['prPaper','prRows','prCols','prGap','prMargin','prCodeSize','prCopies','prTitle','prCompany','prProduct','prSerial','prShowVal'].forEach((id) => { $(id).oninput = renderPrintStudio; });
+    $('prPrintNowBtn').onclick = () => { if (!printQueue.length) toast('warn','Add items first.'); else window.print(); };
+    $('prExportPdfBtn').onclick = () => {
+      if (!printQueue.length) { toast('warn', 'Add items first.'); return; }
+      const { jsPDF } = window.jspdf;
+      const dims = $('prPaper').value === 'a4-landscape' ? [297,210] : $('prPaper').value === 'a5-portrait' ? [148,210] : [210,297];
+      const [w, h] = dims;
+      const doc = new jsPDF({ orientation: w > h ? 'landscape' : 'portrait', unit:'mm', format:[w,h], compress:true });
+      const rows = Math.max(1, Number($('prRows').value)||4), cols = Math.max(1, Number($('prCols').value)||3);
+      const gap = Number($('prGap').value)||6, margin = Number($('prMargin').value)||12, codeMm = Number($('prCodeSize').value)||38;
+      const copies = Math.max(1, Number($('prCopies').value)||1);
+      const expanded = printQueue.flatMap((it) => Array.from({length:copies}, () => it));
+      const perPage = rows * cols;
+      const uw = w - margin*2, uh = h - margin*2 - ($('prTitle').value ? 10 : 0);
+      const cw = (uw - gap*(cols-1))/cols, ch = (uh - gap*(rows-1))/rows;
+      for (let p = 0; p < expanded.length; p += perPage) {
+        if (p > 0) doc.addPage([w,h], w>h?'landscape':'portrait');
+        if ($('prTitle').value) { doc.setFontSize(12); doc.text($('prTitle').value, w/2, margin+4, { align:'center' }); }
+        expanded.slice(p, p+perPage).forEach((it, idx) => {
+          const r = Math.floor(idx / cols), c = idx % cols;
+          const x = margin + c*(cw+gap), y = margin + ($('prTitle').value?10:0) + r*(ch+gap);
+          doc.setDrawColor(210,210,215); doc.rect(x, y, cw, ch);
+          let cy = y + 3;
+          if ($('prCompany').value) { doc.setFontSize(7.5); doc.setTextColor(0,71,171); doc.text($('prCompany').value, x+cw/2, cy+2, { align:'center', maxWidth:cw-4 }); cy += 5; }
+          const maxW = Math.min(codeMm, cw-6), maxH = Math.min(codeMm, ch-18);
+          let dw = maxW, dh = maxH;
+          try {
+            const props = doc.getImageProperties(it.dataUrl);
+            if (props.width && props.height) {
+              const asp = props.width / props.height;
+              dw = maxW; dh = dw / asp;
+              if (dh > maxH) { dh = maxH; dw = dh * asp; }
+            }
+          } catch {}
+          doc.addImage(it.dataUrl, 'PNG', x + (cw-dw)/2, cy + Math.max(0,(maxH-dh)/2), dw, dh, undefined, 'FAST');
+          cy += maxH + 3;
+          doc.setFontSize(7); doc.setTextColor(30,30,35);
+          doc.text($('prProduct').value || it.label, x+cw/2, cy, { align:'center', maxWidth:cw-4 });
+        });
+      }
+      doc.save(`jkm-print-sheet-${Date.now()}.pdf`);
+      toast('ok', 'Exported print PDF.');
+    };
+
+    /* ---------------- SCANNER ---------------- */
+    let camStream = null, camRaf = null, lastScanResult = null, scanBlobUrl = '';
+    function stopCam() {
+      if (camRaf) cancelAnimationFrame(camRaf);
+      if (camStream) camStream.getTracks().forEach((t) => t.stop());
+      camStream = null; camRaf = null;
+      $('scanVideo').classList.add('hidden');
+      $('scanStartCamBtn').classList.remove('hidden');
+      $('scanStopCamBtn').classList.add('hidden');
+    }
+    function showDecoded(format, text) {
+      lastScanResult = { format, text, timestamp: new Date().toLocaleTimeString() };
+      $('scanEmptyState').classList.add('hidden');
+      $('scanResultBox').classList.remove('hidden');
+      $('scanResFormat').textContent = `Format: ${format}`;
+      $('scanResTime').textContent = lastScanResult.timestamp;
+      $('scanResText').textContent = text;
+      $('scanOpenUrlBtn').classList.toggle('hidden', !/^https?:\/\/\S+$/i.test(text.trim()));
+    }
+    $('scanStartCamBtn').onclick = async () => {
+      $('scanCamErr').classList.add('hidden');
+      if (!navigator.mediaDevices?.getUserMedia) { $('scanCamErr').textContent = 'Camera unavailable. Use Image Upload.'; $('scanCamErr').classList.remove('hidden'); return; }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment' } });
+        const v = $('scanVideo'); v.srcObject = camStream; await v.play();
+        v.classList.remove('hidden'); $('scanStartCamBtn').classList.add('hidden'); $('scanStopCamBtn').classList.remove('hidden');
+        const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently:true });
+        const tick = () => {
+          if (!camStream) return;
+          if (v.readyState === v.HAVE_ENOUGH_DATA && v.videoWidth > 0) {
+            c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v,0,0);
+            const id = ctx.getImageData(0,0,c.width,c.height);
+            const qr = window.jsQR(id.data, id.width, id.height);
+            if (qr?.data) { showDecoded('QR_CODE', qr.data); stopCam(); toast('ok', 'Decoded QR!'); return; }
+          }
+          camRaf = requestAnimationFrame(tick);
+        };
+        camRaf = requestAnimationFrame(tick);
+      } catch (e) { $('scanCamErr').textContent = e.message; $('scanCamErr').classList.remove('hidden'); stopCam(); }
+    };
+    $('scanStopCamBtn').onclick = stopCam;
+    $('scanImgInput').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      $('scanImgErr').classList.add('hidden');
+      if (scanBlobUrl) URL.revokeObjectURL(scanBlobUrl);
+      scanBlobUrl = URL.createObjectURL(f);
+      $('scanImgPreview').src = scanBlobUrl;
+      $('scanImgPreviewWrap').classList.remove('hidden');
+      try {
+        const img = await loadImg(scanBlobUrl);
+        const c = document.createElement('canvas'); c.width = img.naturalWidth||img.width; c.height = img.naturalHeight||img.height;
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0);
+        const id = ctx.getImageData(0,0,c.width,c.height);
+        const qr = window.jsQR(id.data, id.width, id.height, { inversionAttempts:'attemptBoth' });
+        if (qr?.data) { showDecoded('QR_CODE', qr.data); toast('ok', 'Decoded QR from image.'); return; }
+        if (window.ZXing?.BrowserMultiFormatReader) {
+          const reader = new window.ZXing.BrowserMultiFormatReader();
+          const res = await reader.decodeFromImageUrl(scanBlobUrl);
+          if (res) { showDecoded(String(res.getBarcodeFormat()), res.getText()); toast('ok', 'Decoded barcode from image.'); return; }
+        }
+        $('scanImgErr').textContent = 'No readable QR code or barcode detected.'; $('scanImgErr').classList.remove('hidden');
+      } catch (err) { $('scanImgErr').textContent = err.message; $('scanImgErr').classList.remove('hidden'); }
+    };
+    $('scanCopyBtn').onclick = async () => {
+      if (!lastScanResult) return;
+      try { await navigator.clipboard.writeText(lastScanResult.text); toast('ok', 'Copied decoded payload.'); } catch { toast('warn', 'Clipboard denied.'); }
+    };
+    $('scanDlJsonBtn').onclick = () => { if (lastScanResult) downloadBlob(new Blob([JSON.stringify(lastScanResult,null,2)],{type:'application/json'}), `jkm-scan-${Date.now()}.json`); };
+    $('scanOpenUrlBtn').onclick = () => {
+      if (!lastScanResult) return;
+      $('urlConfirmText').textContent = lastScanResult.text.trim();
+      $('confirmUrlLink').href = lastScanResult.text.trim();
+      $('urlConfirmModal').classList.remove('hidden');
+    };
+    $('cancelUrlModalBtn').onclick = () => $('urlConfirmModal').classList.add('hidden');
+    $('confirmUrlLink').onclick = () => $('urlConfirmModal').classList.add('hidden');
+
+    /* ---------------- SAVED DESIGNS & HISTORY ---------------- */
+    function renderSavedAndHistory() {
+      $('tabSavedLabel').textContent = savedDesigns.length ? `Saved Designs (${savedDesigns.length})` : 'Saved Designs';
+      $('savedCountTitle').textContent = `Saved Designs (${savedDesigns.length})`;
+      $('historyCountTitle').textContent = `Recent History (${historyList.length})`;
+      $('savedDesignsList').innerHTML = savedDesigns.length ? savedDesigns.map((d) => `
+        <div class="notice row-between">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:700">${esc(d.name)}</div>
+            <div style="font-size:11px;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.kind==='qr'?'QR':'Barcode'} · ${esc(d.preview)}</div>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-primary" data-load-saved="${d.id}">Open</button>
+            <button type="button" class="btn btn-danger" data-del-saved="${d.id}">Delete</button>
+          </div>
+        </div>`).join('') : '<div class="notice" style="text-align:center;color:var(--text-sub)">No saved designs yet.</div>';
+
+      $('historyList').innerHTML = historyList.length ? historyList.map((h) => `
+        <div class="notice row-between">
+          <div style="min-width:0;flex:1">
+            <div style="font-weight:700">${esc(h.label)}</div>
+            <div class="mono" style="font-size:11px;color:var(--text-sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.payload)}</div>
+          </div>
+          <button type="button" class="btn" data-load-hist="${h.id}">Restore</button>
+        </div>`).join('') : '<div class="notice" style="text-align:center;color:var(--text-sub)">No exports yet.</div>';
+    }
+
+    function openSaveModal(kind) {
+      saveKind = kind;
+      $('saveDesignNameInput').value = kind === 'qr' ? `QR - ${qrState.template.toUpperCase()}` : `Barcode - ${bcState.format}`;
+      $('saveModal').classList.remove('hidden');
+    }
+    $('qrSaveBtn').onclick = () => openSaveModal('qr');
+    $('bcSaveBtn').onclick = () => openSaveModal('barcode');
+    $('closeSaveModalBtn').onclick = $('cancelSaveModalBtn').onclick = () => $('saveModal').classList.add('hidden');
+    $('confirmSaveModalBtn').onclick = () => {
+      const name = ($('saveDesignNameInput').value || 'Untitled').trim();
+      const preview = saveKind === 'qr' ? buildQrPayload(qrState.template, qrState.fields).payload : bcState.value;
+      savedDesigns.unshift({ id:'d-'+Date.now(), name, kind:saveKind, preview:preview.slice(0,80), qrState: saveKind==='qr'?structuredClone(qrState):null, bcState: saveKind==='barcode'?structuredClone(bcState):null });
+      localStorage.setItem(SAVED_KEY, JSON.stringify(savedDesigns));
+      $('saveModal').classList.add('hidden');
+      renderSavedAndHistory(); toast('ok', `Saved "${name}".`);
+    };
+
+    $('savedDesignsList').onclick = (e) => {
+      const loadId = e.target.closest('[data-load-saved]')?.dataset.loadSaved;
+      const delId = e.target.closest('[data-del-saved]')?.dataset.delSaved;
+      if (loadId) {
+        const d = savedDesigns.find((x) => x.id === loadId);
+        if (d?.kind === 'qr' && d.qrState) { qrState = structuredClone(d.qrState); renderTemplateButtons(); syncQrUI(); scheduleQrRender(); switchTab('qr'); }
+        if (d?.kind === 'barcode' && d.bcState) { bcState = structuredClone(d.bcState); $('bcValueInput').value = bcState.value; updateBarcodeView(); switchTab('barcode'); }
+      }
+      if (delId) {
+        savedDesigns = savedDesigns.filter((x) => x.id !== delId);
+        localStorage.setItem(SAVED_KEY, JSON.stringify(savedDesigns));
+        renderSavedAndHistory(); toast('ok', 'Deleted saved design.');
+      }
+    };
+    $('historyList').onclick = (e) => {
+      const id = e.target.closest('[data-load-hist]')?.dataset.loadHist;
+      const h = historyList.find((x) => x.id === id);
+      if (h?.kind === 'qr' && h.qrState) { qrState = structuredClone(h.qrState); renderTemplateButtons(); syncQrUI(); scheduleQrRender(); switchTab('qr'); }
+      if (h?.kind === 'barcode' && h.bcState) { bcState = structuredClone(h.bcState); $('bcValueInput').value = bcState.value; updateBarcodeView(); switchTab('barcode'); }
+    };
+    $('clearHistoryBtn').onclick = () => { historyList = []; localStorage.setItem(HISTORY_KEY, '[]'); renderSavedAndHistory(); };
+    $('exportSavedJsonBtn').onclick = () => downloadBlob(new Blob([JSON.stringify(savedDesigns,null,2)],{type:'application/json'}), `jkm-saved-${Date.now()}.json`);
+    $('importSavedJsonInput').onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (!Array.isArray(parsed)) throw new Error('Invalid JSON.');
+        savedDesigns = [...parsed, ...savedDesigns];
+        localStorage.setItem(SAVED_KEY, JSON.stringify(savedDesigns));
+        renderSavedAndHistory(); toast('ok', `Imported ${parsed.length} design(s).`);
+      } catch (err) { toast('err', err.message); }
+    };
+
+    /* ---------------- FAQ ---------------- */
+    const FAQS = [
+      ['Is this QR code and barcode generator free?', 'Yes. All 25 QR templates, logo embedding, frames, 12 barcode standards, batch ZIP generation, A4 printing, and PNG/SVG/PDF downloads run in your browser at no cost.'],
+      ['Can I add my company logo inside a QR code?', 'Yes. Open Section 4 to upload PNG, JPG, WebP, or sanitized SVG logos and configure circular, rounded, or square containers with Error Correction H.'],
+      ['Which barcode formats are supported?', 'CODE 128, CODE 39, CODE 93, EAN-13, EAN-8, UPC-A, UPC-E, ITF-14, ITF (Interleaved 2 of 5), MSI Plessey, Pharmacode, and Codabar.'],
+      ['Does this single-file tool store my data on a server?', 'No. All encoding, rendering, and scanning run locally in your browser. Saved designs remain strictly in browser localStorage.']
+    ];
+    $('faqBox').innerHTML = FAQS.map(([q,a], i) => `
+      <div class="faq-item">
+        <button type="button" class="faq-q" aria-expanded="${i===0}">${esc(q)}<span>${i===0?'&#9650;':'&#9660;'}</span></button>
+        <div class="faq-a ${i===0?'':'hidden'}">${esc(a)}</div>
+      </div>`).join('');
+    $('faqBox').onclick = (e) => {
+      const btn = e.target.closest('.faq-q'); if (!btn) return;
+      const ans = btn.nextElementSibling, open = ans.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!open));
+      btn.querySelector('span').innerHTML = open ? '&#9660;' : '&#9650;';
+    };
+
+    /* ---------------- BOOT ---------------- */
+    renderTemplateButtons();
+    syncQrUI();
+    doQrRender();
+    updateBarcodeView();
+    updateBatchTable();
+    renderPrintStudio();
+    renderSavedAndHistory();
+  })();
+  </script>
+</body>
+</html>
