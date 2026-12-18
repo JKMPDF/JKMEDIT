@@ -8,7 +8,6 @@
     <meta name="author" content="JKM Edit" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://jkmedit.in/finance-account/invoice-generator" />
-    <link rel="manifest" href="/site.webmanifest.json">
     <meta name="theme-color" content="#0047AB" />
 
     <!-- Open Graph -->
@@ -132,6 +131,7 @@
     --color-red-900: oklch(39.6% .141 25.723);
     --color-red-950: oklch(25.8% .092 26.042);
     --color-amber-50: oklch(98.7% .022 95.277);
+    --color-amber-100: oklch(96.2% .059 95.617);
     --color-amber-200: oklch(92.4% .12 95.746);
     --color-amber-300: oklch(87.9% .169 91.605);
     --color-amber-400: oklch(82.8% .189 84.429);
@@ -978,10 +978,6 @@
     max-width: 1200px;
   }
 
-  .max-w-\[1440px\] {
-    max-width: 1440px;
-  }
-
   .max-w-\[1600px\] {
     max-width: 1600px;
   }
@@ -1062,6 +1058,10 @@
 
   .animate-spin {
     animation: var(--animate-spin);
+  }
+
+  .cursor-not-allowed {
+    cursor: not-allowed;
   }
 
   .cursor-pointer {
@@ -1440,10 +1440,6 @@
     border-color: #0000;
   }
 
-  .bg-\[\#1e2128\] {
-    background-color: #1e2128;
-  }
-
   .bg-\[\#0047AB\] {
     background-color: #0047ab;
   }
@@ -1482,6 +1478,14 @@
     .bg-amber-50\/80 {
       background-color: color-mix(in oklab, var(--color-amber-50) 80%, transparent);
     }
+  }
+
+  .bg-amber-100 {
+    background-color: var(--color-amber-100);
+  }
+
+  .bg-amber-600 {
+    background-color: var(--color-amber-600);
   }
 
   .bg-blue-50 {
@@ -1704,6 +1708,14 @@
 
   .px-6 {
     padding-inline: calc(var(--spacing) * 6);
+  }
+
+  .py-0 {
+    padding-block: 0;
+  }
+
+  .py-0\.5 {
+    padding-block: calc(var(--spacing) * .5);
   }
 
   .py-1 {
@@ -2500,10 +2512,6 @@
   }
 
   @media (min-width: 64rem) {
-    .lg\:col-span-2 {
-      grid-column: span 2 / span 2;
-    }
-
     .lg\:flex {
       display: flex;
     }
@@ -2520,20 +2528,12 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .lg\:grid-cols-5 {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-
     .lg\:grid-cols-6 {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 
     .lg\:px-6 {
       padding-inline: calc(var(--spacing) * 6);
-    }
-
-    .lg\:px-7 {
-      padding-inline: calc(var(--spacing) * 7);
     }
 
     .lg\:px-\[28px\] {
@@ -2649,6 +2649,16 @@
 
   .dark\:bg-\[\#252830\]:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
     background-color: #252830;
+  }
+
+  .dark\:bg-amber-900\/40:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
+    background-color: #7b330666;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .dark\:bg-amber-900\/40:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
+      background-color: color-mix(in oklab, var(--color-amber-900) 40%, transparent);
+    }
   }
 
   .dark\:bg-amber-950\/30:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
@@ -2873,6 +2883,10 @@
 
   .dark\:text-slate-400:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
     color: var(--color-slate-400);
+  }
+
+  .dark\:text-slate-500:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
+    color: var(--color-slate-500);
   }
 
   .dark\:text-white:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *) {
@@ -16798,6 +16812,7 @@ function createEmptySupplier() {
 			country: "India"
 		},
 		branchAddress: "",
+		gstRegistrationStatus: "registered",
 		gstin: "",
 		pan: "",
 		cin: "",
@@ -20835,11 +20850,602 @@ var DesignCustomizationPanel = ({ invoice, customThemes, canUndo, canRedo, onUpd
 		]
 	});
 };
+// src/engine/numberToWords.ts
+var ONES = [
+	"",
+	"One",
+	"Two",
+	"Three",
+	"Four",
+	"Five",
+	"Six",
+	"Seven",
+	"Eight",
+	"Nine",
+	"Ten",
+	"Eleven",
+	"Twelve",
+	"Thirteen",
+	"Fourteen",
+	"Fifteen",
+	"Sixteen",
+	"Seventeen",
+	"Eighteen",
+	"Nineteen"
+];
+var TENS = [
+	"",
+	"",
+	"Twenty",
+	"Thirty",
+	"Forty",
+	"Fifty",
+	"Sixty",
+	"Seventy",
+	"Eighty",
+	"Ninety"
+];
+function twoDigitToWords(n) {
+	if (n === 0) return "";
+	if (n < 20) return ONES[n];
+	const ten = Math.floor(n / 10);
+	const one = n % 10;
+	return one > 0 ? `${TENS[ten]}-${ONES[one]}` : TENS[ten];
+}
+function threeDigitToWords(n) {
+	if (n === 0) return "";
+	const hundred = Math.floor(n / 100);
+	const rem = n % 100;
+	const parts = [];
+	if (hundred > 0) parts.push(`${ONES[hundred]} Hundred`);
+	if (rem > 0) parts.push(twoDigitToWords(rem));
+	return parts.join(" ");
+}
+/**
+* Converts a non-negative integer to words using the Indian numbering system
+* (Crore, Lakh, Thousand, Hundred).
+*/
+function integerToIndianWords(num) {
+	const n = Math.floor(Math.abs(num));
+	if (n === 0) return "Zero";
+	const parts = [];
+	const arab = Math.floor(n / 1e9);
+	const crore = Math.floor(n % 1e9 / 1e7);
+	const lakh = Math.floor(n % 1e7 / 1e5);
+	const thousand = Math.floor(n % 1e5 / 1e3);
+	const rest = n % 1e3;
+	if (arab > 0) parts.push(`${integerToIndianWords(arab)} Hundred Crore`);
+	if (crore > 0) parts.push(`${twoDigitToWords(crore)} Crore`);
+	if (lakh > 0) parts.push(`${twoDigitToWords(lakh)} Lakh`);
+	if (thousand > 0) parts.push(`${twoDigitToWords(thousand)} Thousand`);
+	if (rest > 0) parts.push(threeDigitToWords(rest));
+	return parts.join(" ").trim();
+}
+/**
+* Converts a non-negative integer to words using the International numbering system
+* (Billion, Million, Thousand, Hundred) for foreign currency invoices.
+*/
+function integerToInternationalWords(num) {
+	const n = Math.floor(Math.abs(num));
+	if (n === 0) return "Zero";
+	const parts = [];
+	const billion = Math.floor(n / 1e9);
+	const million = Math.floor(n % 1e9 / 1e6);
+	const thousand = Math.floor(n % 1e6 / 1e3);
+	const rest = n % 1e3;
+	if (billion > 0) parts.push(`${threeDigitToWords(billion)} Billion`);
+	if (million > 0) parts.push(`${threeDigitToWords(million)} Million`);
+	if (thousand > 0) parts.push(`${threeDigitToWords(thousand)} Thousand`);
+	if (rest > 0) parts.push(threeDigitToWords(rest));
+	return parts.join(" ").trim();
+}
+/**
+* Converts a monetary amount (with exact paise/cents precision) to official invoice words.
+* Examples:
+* - 1000, 'INR' -> "Rupees One Thousand Only"
+* - 25000.50, 'INR' -> "Rupees Twenty-Five Thousand and Fifty Paise Only"
+* - 1250.75, 'USD' -> "US Dollars One Thousand Two Hundred Fifty and Seventy-Five Cents Only"
+*/
+function amountToCurrencyWords(amount, currencyCode = "INR") {
+	const currency = CURRENCY_BY_CODE[currencyCode] ?? CURRENCY_BY_CODE.INR;
+	const safe = Number.isFinite(amount) ? amount : 0;
+	const isNegative = safe < 0;
+	const totalMinor = Math.round(Math.abs(safe) * 100);
+	const major = Math.floor(totalMinor / 100);
+	const minor = totalMinor % 100;
+	const majorWords = currency.code === "INR" ? integerToIndianWords(major) : integerToInternationalWords(major);
+	const minorWords = minor > 0 ? twoDigitToWords(minor) : "";
+	const prefix = isNegative ? "Minus " : "";
+	if (major === 0 && minor === 0) return `${currency.majorUnit} Zero Only`;
+	if (major === 0 && minor > 0) return `${prefix}${minorWords} ${currency.minorUnit} Only`;
+	if (minor > 0) return `${prefix}${currency.majorUnit} ${majorWords} and ${minorWords} ${currency.minorUnit} Only`;
+	return `${prefix}${currency.majorUnit} ${majorWords} Only`;
+}
+/**
+* Formats a numeric value using Indian grouping (en-IN) for INR or standard international grouping.
+*/
+function formatNumber(value, currencyCode = "INR", decimals = 2) {
+	const safe = Number.isFinite(value) ? value : 0;
+	const locale = currencyCode === "INR" ? "en-IN" : "en-US";
+	return new Intl.NumberFormat(locale, {
+		minimumFractionDigits: decimals,
+		maximumFractionDigits: decimals
+	}).format(safe);
+}
+function formatCurrency(value, currencyCode = "INR", options) {
+	const currency = CURRENCY_BY_CODE[currencyCode] ?? CURRENCY_BY_CODE.INR;
+	const safe = Number.isFinite(value) ? value : 0;
+	return `${safe < 0 ? "-" : options?.showSign && safe > 0 ? "+" : ""}${options?.forPdf ? currency.pdfSymbol : currency.symbol}${formatNumber(Math.abs(safe), currency.code, 2)}`;
+}
+// src/engine/gstEngine.ts
+/**
+* Converts a monetary amount to integer paise (minor currency units) to avoid
+* IEEE-754 floating-point drift across line items, discounts, and tax splits.
+*/
+function toPaise(amount) {
+	if (!Number.isFinite(amount)) return 0;
+	return Math.round(amount * 100);
+}
+function fromPaise(paise) {
+	return Math.round(paise) / 100;
+}
+/**
+* Computes percentage of an integer paise base with exact half-away-from-zero rounding.
+*/
+function percentOfPaise(basePaise, ratePercent) {
+	if (!Number.isFinite(ratePercent) || ratePercent === 0 || basePaise === 0) return 0;
+	const raw = basePaise * ratePercent / 100;
+	return raw >= 0 ? Math.floor(raw + .5 + 1e-9) : -Math.floor(-raw + .5 + 1e-9);
+}
+/**
+* Distributes an integer paise discount across line items proportionally using
+* the largest-remainder method so sum(shares) === totalDiscountPaise exactly.
+*/
+function distributeDiscountPaise(basesPaise, totalDiscountPaise) {
+	const sumBase = basesPaise.reduce((acc, v) => acc + v, 0);
+	if (sumBase <= 0 || totalDiscountPaise <= 0) return basesPaise.map(() => 0);
+	const cappedDiscount = Math.min(totalDiscountPaise, sumBase);
+	const rawShares = basesPaise.map((b) => b * cappedDiscount / sumBase);
+	const floors = rawShares.map((s) => Math.floor(s));
+	let remainder = cappedDiscount - floors.reduce((a, b) => a + b, 0);
+	const ranked = rawShares.map((s, idx) => ({
+		idx,
+		frac: s - floors[idx]
+	})).sort((a, b) => b.frac - a.frac);
+	for (let i = 0; i < ranked.length && remainder > 0; i++) {
+		floors[ranked[i].idx] += 1;
+		remainder -= 1;
+	}
+	return floors;
+}
+function resolveUtStatus(stateCode) {
+	const info = STATE_BY_CODE[stateCode];
+	return Boolean(info?.isUTWithoutLegislature);
+}
+function isSupplierUnregistered(supplier) {
+	return supplier?.gstRegistrationStatus === "unregistered";
+}
+function getEffectivePrintTitle(invoice) {
+	const docConfig = DOCUMENT_TYPE_MAP[invoice.header.documentType];
+	if (!isSupplierUnregistered(invoice.supplier)) return docConfig.printTitle;
+	return (/* @__PURE__ */ new Set([
+		"tax_invoice",
+		"revised_tax_invoice",
+		"export_invoice",
+		"sez_invoice"
+	])).has(invoice.header.documentType) ? "INVOICE" : docConfig.printTitle;
+}
+function buildStatutoryDeclaration(invoice, flags) {
+	const cat = invoice.transactionCategory;
+	const docType = invoice.header.documentType;
+	if (flags.isUnregisteredSupplier) {
+		if (docType === "proforma_invoice") return "PROFORMA INVOICE — Commercial estimate issued by an Unregistered Supplier (not registered under GST; no GST charged). Cannot be used to claim Input Tax Credit (ITC).";
+		if (docType === "delivery_challan" || docType === "job_work_challan") return "CONSIGNMENT NOT FOR SALE — Issued by an Unregistered Supplier (no GST charged).";
+		return "UNREGISTERED SUPPLIER (NO GSTIN) — Not registered under GST. No GST charged or collected on this invoice under Section 32 of CGST Act, 2017.";
+	}
+	if (cat === "export_without_igst_lut") {
+		const lut = invoice.exportDetails.lutBondNumber ? `LUT/Bond Ref: ${invoice.exportDetails.lutBondNumber}` : "LUT/Bond Ref: [Enter ARN / LUT Reference]";
+		const fy = invoice.exportDetails.lutFinancialYear ? ` (FY ${invoice.exportDetails.lutFinancialYear})` : "";
+		return `SUPPLY MEANT FOR EXPORT OF ${invoice.exportDetails.exportType.toUpperCase()} UNDER LETTER OF UNDERTAKING (LUT) / BOND WITHOUT PAYMENT OF INTEGRATED TAX (IGST) — Section 16(3)(a) of IGST Act, 2017. ${lut}${fy}.`;
+	}
+	if (cat === "export_with_igst") return `SUPPLY MEANT FOR EXPORT OF ${invoice.exportDetails.exportType.toUpperCase()} ON PAYMENT OF INTEGRATED TAX (IGST) — Section 16(3)(b) of IGST Act, 2017.`;
+	if (cat === "sez_unit_without_igst_lut" || cat === "sez_dev_without_igst_lut") return `SUPPLY MEANT FOR ${cat === "sez_unit_without_igst_lut" ? "SEZ UNIT" : "SEZ DEVELOPER"} FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX — Section 16 of IGST Act, 2017. ${invoice.sezDetails.lutBondNumber ? `LUT/Bond Ref: ${invoice.sezDetails.lutBondNumber}` : "LUT/Bond Ref: [Enter ARN / LUT Reference]"}${invoice.sezDetails.lutFinancialYear ? ` (FY ${invoice.sezDetails.lutFinancialYear})` : ""}.`;
+	if (cat === "sez_unit_with_igst" || cat === "sez_dev_with_igst") return `SUPPLY MEANT FOR ${cat === "sez_unit_with_igst" ? "SEZ UNIT" : "SEZ DEVELOPER"} FOR AUTHORISED OPERATIONS ON PAYMENT OF INTEGRATED TAX (IGST) — Section 16 of IGST Act, 2017.`;
+	if (cat === "composition_supply") return "COMPOSITION TAXABLE PERSON, NOT ELIGIBLE TO COLLECT TAX ON SUPPLIES — Section 10 of CGST Act, 2017.";
+	if (flags.isReverseCharge) return "TAX IS PAYABLE ON REVERSE CHARGE BASIS BY THE RECIPIENT under Section 9(3)/9(4) of CGST Act, 2017 / Section 5(3)/5(4) of IGST Act, 2017. GST is not collected by the supplier on this invoice.";
+	if (cat === "exempt_supply") return "EXEMPT SUPPLY — Exempt from GST under applicable notification (Section 11 of CGST Act / Section 6 of IGST Act).";
+	if (cat === "nil_rated_supply") return "NIL-RATED SUPPLY — Goods/Services taxable at 0% tariff rate under GST.";
+	if (cat === "non_gst_supply") return "NON-GST SUPPLY — Supply outside the scope of Goods and Services Tax (GST).";
+	if (cat === "zero_rated_supply") return "ZERO-RATED SUPPLY under Section 16 of IGST Act, 2017 without payment of tax.";
+	if (docType === "bill_of_supply") return "BILL OF SUPPLY issued under Section 31(3)(c) of CGST Act, 2017. No GST charged on this document.";
+	if (docType === "proforma_invoice") return "PROFORMA INVOICE — Commercial estimate only. This is not a statutory Tax Invoice and cannot be used to claim Input Tax Credit (ITC).";
+	if (docType === "delivery_challan" || docType === "job_work_challan") return "CONSIGNMENT NOT FOR SALE — Movement of goods under Rule 55 of CGST Rules, 2017.";
+	return "";
+}
+function resolveEffectiveLineTreatment(category, lineTreatment, isBillOfSupplyLike) {
+	if (isBillOfSupplyLike) return lineTreatment === "taxable" ? "exempt" : lineTreatment;
+	switch (category) {
+		case "exempt_supply":
+		case "composition_supply": return "exempt";
+		case "nil_rated_supply": return "nil_rated";
+		case "non_gst_supply": return "non_gst";
+		default: return lineTreatment;
+	}
+}
+function calculateInvoice(invoice, referenceDateIso) {
+	const docConfig = DOCUMENT_TYPE_MAP[invoice.header.documentType];
+	const category = invoice.transactionCategory;
+	const isUnregisteredSupplier = isSupplierUnregistered(invoice.supplier);
+	const isExport = category === "export_with_igst" || category === "export_without_igst_lut";
+	const isSez = category === "sez_unit_with_igst" || category === "sez_unit_without_igst_lut" || category === "sez_dev_with_igst" || category === "sez_dev_without_igst_lut";
+	const isLutWithoutTax = category === "export_without_igst_lut" || category === "sez_unit_without_igst_lut" || category === "sez_dev_without_igst_lut" || category === "zero_rated_supply";
+	const isBillOfSupplyLike = !docConfig.showsTax || category === "composition_supply";
+	const isReverseCharge = !isUnregisteredSupplier && !isBillOfSupplyLike && !isLutWithoutTax && (category === "reverse_charge" || invoice.header.reverseCharge);
+	const supplierState = (invoice.supplier.registeredAddress.stateCode || "").trim();
+	const posState = (invoice.header.placeOfSupplyCode || invoice.customer.placeOfSupplyCode || invoice.customer.billingAddress.stateCode || "").trim();
+	let isIntraState = false;
+	if (category === "intra_state") isIntraState = true;
+	else if (category === "inter_state" || isExport || isSez) isIntraState = false;
+	else if (category === "reverse_charge" || category === "other_treatment") isIntraState = Boolean(supplierState && posState && supplierState === posState);
+	else isIntraState = Boolean(supplierState && posState && supplierState === posState);
+	const isUtGst = isIntraState && resolveUtStatus(posState || supplierState);
+	const isNoTaxAtInvoiceLevel = isUnregisteredSupplier || isBillOfSupplyLike || isLutWithoutTax || category === "exempt_supply" || category === "nil_rated_supply" || category === "non_gst_supply";
+	const taxMode = isNoTaxAtInvoiceLevel ? "zero_no_tax" : isIntraState ? isUtGst ? "cgst_utgst" : "cgst_sgst" : "igst";
+	const preLineStats = invoice.items.map((item) => {
+		const qty = Number.isFinite(item.quantity) && item.quantity >= 0 ? item.quantity : 0;
+		const rate = Number.isFinite(item.rate) && item.rate >= 0 ? item.rate : 0;
+		const grossPaise = toPaise(qty * rate);
+		let itemDiscountPaise = 0;
+		if (item.discountMode === "percent") itemDiscountPaise = percentOfPaise(grossPaise, Math.min(100, Math.max(0, Number.isFinite(item.discountPercent) ? item.discountPercent : 0)));
+		else {
+			const fixedPaise = toPaise(Math.max(0, Number.isFinite(item.discountFixed) ? item.discountFixed : 0));
+			itemDiscountPaise = Math.min(grossPaise, fixedPaise);
+		}
+		const netAfterItemDiscountPaise = Math.max(0, grossPaise - itemDiscountPaise);
+		return {
+			item,
+			qty,
+			rate,
+			grossPaise,
+			itemDiscountPaise,
+			netAfterItemDiscountPaise
+		};
+	});
+	const sumAfterItemDiscountPaise = preLineStats.reduce((acc, l) => acc + l.netAfterItemDiscountPaise, 0);
+	let invoiceDiscountPaise = 0;
+	if (invoice.invoiceDiscountMode === "percent") invoiceDiscountPaise = percentOfPaise(sumAfterItemDiscountPaise, Math.min(100, Math.max(0, Number.isFinite(invoice.invoiceDiscountValue) ? invoice.invoiceDiscountValue : 0)));
+	else invoiceDiscountPaise = Math.min(sumAfterItemDiscountPaise, toPaise(Math.max(0, Number.isFinite(invoice.invoiceDiscountValue) ? invoice.invoiceDiscountValue : 0)));
+	const lineInvDiscountShares = distributeDiscountPaise(preLineStats.map((l) => l.netAfterItemDiscountPaise), invoiceDiscountPaise);
+	let totalQuantity = 0;
+	let totalGrossPaise = 0;
+	let totalItemDiscountPaise = 0;
+	let itemsTaxablePaise = 0;
+	let totalCgstPaise = 0;
+	let totalSgstPaise = 0;
+	let totalUtgstPaise = 0;
+	let totalIgstPaise = 0;
+	let totalCessPaise = 0;
+	let totalSupplierTaxPaise = 0;
+	let totalRcmTaxPaise = 0;
+	const summaryBuckets = /* @__PURE__ */ new Map();
+	const addToSummary = (params) => {
+		const key = isUnregisteredSupplier ? "unregistered_no_gst" : isLutWithoutTax ? `lut_${params.treatment}_${params.effectiveGstRate}` : `${params.treatment}_${params.effectiveGstRate}`;
+		let label = "";
+		if (isUnregisteredSupplier) label = "Unregistered Supplier (No GST)";
+		else if (isLutWithoutTax) label = "Zero-Rated (LUT/Bond – 0%)";
+		else if (params.treatment === "exempt") label = "Exempt Supply";
+		else if (params.treatment === "nil_rated") label = "Nil-Rated (0%)";
+		else if (params.treatment === "non_gst") label = "Non-GST Supply";
+		else label = `GST ${params.effectiveGstRate}%${isReverseCharge ? " (RCM)" : ""}`;
+		const existing = summaryBuckets.get(key);
+		if (existing) {
+			existing.taxablePaise += params.taxablePaise;
+			existing.cgstPaise += params.cgstPaise;
+			existing.sgstPaise += params.sgstPaise;
+			existing.utgstPaise += params.utgstPaise;
+			existing.igstPaise += params.igstPaise;
+			existing.cessPaise += params.cessPaise;
+			existing.totalTaxPaise += params.totalTaxPaise;
+			existing.rcmTaxPaise += params.rcmTaxPaise;
+		} else summaryBuckets.set(key, {
+			label,
+			taxTreatment: params.treatment,
+			gstRate: params.effectiveGstRate,
+			taxablePaise: params.taxablePaise,
+			cgstRate: params.cgstRate,
+			cgstPaise: params.cgstPaise,
+			sgstRate: params.sgstRate,
+			sgstPaise: params.sgstPaise,
+			utgstRate: params.utgstRate,
+			utgstPaise: params.utgstPaise,
+			igstRate: params.igstRate,
+			igstPaise: params.igstPaise,
+			cessPaise: params.cessPaise,
+			totalTaxPaise: params.totalTaxPaise,
+			rcmTaxPaise: params.rcmTaxPaise
+		});
+	};
+	const lines = preLineStats.map((stat, idx) => {
+		const { item, qty, rate, grossPaise, itemDiscountPaise, netAfterItemDiscountPaise } = stat;
+		const allocatedInvDiscount = lineInvDiscountShares[idx];
+		const taxablePaise = Math.max(0, netAfterItemDiscountPaise - allocatedInvDiscount);
+		const effectiveTreatment = resolveEffectiveLineTreatment(category, item.taxTreatment, isBillOfSupplyLike);
+		const isLineTaxable = !isNoTaxAtInvoiceLevel && effectiveTreatment === "taxable";
+		const rawRate = Math.max(0, Number.isFinite(item.gstRate) ? item.gstRate : 0);
+		const effectiveGstRate = isLineTaxable ? rawRate : 0;
+		let cgstRate = 0;
+		let sgstRate = 0;
+		let utgstRate = 0;
+		let igstRate = 0;
+		let cgstPaise = 0;
+		let sgstPaise = 0;
+		let utgstPaise = 0;
+		let igstPaise = 0;
+		if (isLineTaxable && effectiveGstRate > 0) {
+			if (taxMode === "cgst_sgst") {
+				cgstRate = effectiveGstRate / 2;
+				sgstRate = effectiveGstRate / 2;
+				cgstPaise = percentOfPaise(taxablePaise, cgstRate);
+				sgstPaise = percentOfPaise(taxablePaise, sgstRate);
+			} else if (taxMode === "cgst_utgst") {
+				cgstRate = effectiveGstRate / 2;
+				utgstRate = effectiveGstRate / 2;
+				cgstPaise = percentOfPaise(taxablePaise, cgstRate);
+				utgstPaise = percentOfPaise(taxablePaise, utgstRate);
+			} else if (taxMode === "igst") {
+				igstRate = effectiveGstRate;
+				igstPaise = percentOfPaise(taxablePaise, igstRate);
+			}
+		}
+		const cessRate = isLineTaxable && Number.isFinite(item.cessRate) && item.cessRate > 0 ? item.cessRate : 0;
+		const cessFixedPaise = isLineTaxable && Number.isFinite(item.cessFixedAmount) && item.cessFixedAmount > 0 ? toPaise(item.cessFixedAmount) : 0;
+		const cessPaise = isLineTaxable ? percentOfPaise(taxablePaise, cessRate) + cessFixedPaise : 0;
+		const computedTaxPaise = cgstPaise + sgstPaise + utgstPaise + igstPaise + cessPaise;
+		const supplierCollectedLineTaxPaise = isReverseCharge ? 0 : computedTaxPaise;
+		const rcmLineTaxPaise = isReverseCharge ? computedTaxPaise : 0;
+		const lineTotalPaise = taxablePaise + supplierCollectedLineTaxPaise;
+		totalQuantity += qty;
+		totalGrossPaise += grossPaise;
+		totalItemDiscountPaise += itemDiscountPaise;
+		itemsTaxablePaise += taxablePaise;
+		totalCgstPaise += cgstPaise;
+		totalSgstPaise += sgstPaise;
+		totalUtgstPaise += utgstPaise;
+		totalIgstPaise += igstPaise;
+		totalCessPaise += cessPaise;
+		totalSupplierTaxPaise += supplierCollectedLineTaxPaise;
+		totalRcmTaxPaise += rcmLineTaxPaise;
+		addToSummary({
+			treatment: effectiveTreatment,
+			effectiveGstRate,
+			taxablePaise,
+			cgstRate,
+			cgstPaise,
+			sgstRate,
+			sgstPaise,
+			utgstRate,
+			utgstPaise,
+			igstRate,
+			igstPaise,
+			cessPaise,
+			totalTaxPaise: computedTaxPaise,
+			rcmTaxPaise: rcmLineTaxPaise
+		});
+		return {
+			id: item.id,
+			serial: idx + 1,
+			name: item.name,
+			description: item.description,
+			sku: item.sku,
+			hsnSac: item.hsnSac,
+			quantity: qty,
+			unit: item.unit,
+			rate,
+			grossAmount: fromPaise(grossPaise),
+			discountAmount: fromPaise(itemDiscountPaise),
+			taxableValue: fromPaise(taxablePaise),
+			taxTreatment: effectiveTreatment,
+			effectiveGstRate,
+			cgstRate,
+			cgstAmount: fromPaise(cgstPaise),
+			sgstRate,
+			sgstAmount: fromPaise(sgstPaise),
+			utgstRate,
+			utgstAmount: fromPaise(utgstPaise),
+			igstRate,
+			igstAmount: fromPaise(igstPaise),
+			cessRate,
+			cessAmount: fromPaise(cessPaise),
+			totalTax: fromPaise(computedTaxPaise),
+			recipientTaxLiability: fromPaise(rcmLineTaxPaise),
+			lineTotal: fromPaise(lineTotalPaise)
+		};
+	});
+	let chargesTaxablePaise = 0;
+	let nonTaxableChargesPaise = 0;
+	const calculatedCharges = invoice.charges.map((ch) => {
+		const amountPaise = toPaise(Number.isFinite(ch.amount) ? ch.amount : 0);
+		const isNonTaxableAdj = ch.category === "Non-Taxable Adjustment";
+		const effectiveTreatment = isNonTaxableAdj ? "non_gst" : resolveEffectiveLineTreatment(category, ch.taxTreatment, isBillOfSupplyLike);
+		const isChargeTaxable = !isNoTaxAtInvoiceLevel && effectiveTreatment === "taxable" && amountPaise > 0;
+		const effectiveGstRate = isChargeTaxable ? Math.max(0, Number.isFinite(ch.gstRate) ? ch.gstRate : 0) : 0;
+		let cgstRate = 0;
+		let sgstRate = 0;
+		let utgstRate = 0;
+		let igstRate = 0;
+		let cgstPaise = 0;
+		let sgstPaise = 0;
+		let utgstPaise = 0;
+		let igstPaise = 0;
+		if (isChargeTaxable && effectiveGstRate > 0) {
+			if (taxMode === "cgst_sgst") {
+				cgstRate = effectiveGstRate / 2;
+				sgstRate = effectiveGstRate / 2;
+				cgstPaise = percentOfPaise(amountPaise, cgstRate);
+				sgstPaise = percentOfPaise(amountPaise, sgstRate);
+			} else if (taxMode === "cgst_utgst") {
+				cgstRate = effectiveGstRate / 2;
+				utgstRate = effectiveGstRate / 2;
+				cgstPaise = percentOfPaise(amountPaise, cgstRate);
+				utgstPaise = percentOfPaise(amountPaise, utgstRate);
+			} else if (taxMode === "igst") {
+				igstRate = effectiveGstRate;
+				igstPaise = percentOfPaise(amountPaise, igstRate);
+			}
+		}
+		const computedTaxPaise = cgstPaise + sgstPaise + utgstPaise + igstPaise;
+		const supplierTaxPaise = isReverseCharge ? 0 : computedTaxPaise;
+		const rcmTaxPaise = isReverseCharge ? computedTaxPaise : 0;
+		if (isNonTaxableAdj) nonTaxableChargesPaise += amountPaise;
+		else {
+			chargesTaxablePaise += amountPaise;
+			addToSummary({
+				treatment: effectiveTreatment,
+				effectiveGstRate,
+				taxablePaise: amountPaise,
+				cgstRate,
+				cgstPaise,
+				sgstRate,
+				sgstPaise,
+				utgstRate,
+				utgstPaise,
+				igstRate,
+				igstPaise,
+				cessPaise: 0,
+				totalTaxPaise: computedTaxPaise,
+				rcmTaxPaise
+			});
+		}
+		totalCgstPaise += cgstPaise;
+		totalSgstPaise += sgstPaise;
+		totalUtgstPaise += utgstPaise;
+		totalIgstPaise += igstPaise;
+		totalSupplierTaxPaise += supplierTaxPaise;
+		totalRcmTaxPaise += rcmTaxPaise;
+		return {
+			id: ch.id,
+			label: ch.label || ch.category,
+			category: ch.category,
+			hsnSac: ch.hsnSac,
+			amount: fromPaise(amountPaise),
+			taxTreatment: effectiveTreatment,
+			effectiveGstRate,
+			cgstAmount: fromPaise(cgstPaise),
+			sgstAmount: fromPaise(sgstPaise),
+			utgstAmount: fromPaise(utgstPaise),
+			igstAmount: fromPaise(igstPaise),
+			totalTax: fromPaise(computedTaxPaise),
+			recipientTaxLiability: fromPaise(rcmTaxPaise),
+			total: fromPaise(amountPaise + supplierTaxPaise)
+		};
+	});
+	const totalTaxablePaise = itemsTaxablePaise + chargesTaxablePaise;
+	const subTotalBeforeRoundOffPaise = totalTaxablePaise + nonTaxableChargesPaise + totalSupplierTaxPaise;
+	let grandTotalPaise = subTotalBeforeRoundOffPaise;
+	if (invoice.roundingPolicy === "nearest") grandTotalPaise = Math.round(subTotalBeforeRoundOffPaise / 100) * 100;
+	else if (invoice.roundingPolicy === "up") grandTotalPaise = Math.ceil(subTotalBeforeRoundOffPaise / 100) * 100;
+	else if (invoice.roundingPolicy === "down") grandTotalPaise = Math.floor(subTotalBeforeRoundOffPaise / 100) * 100;
+	const roundOffPaise = grandTotalPaise - subTotalBeforeRoundOffPaise;
+	const grandTotal = fromPaise(grandTotalPaise);
+	const exchangeRate = invoice.header.currency === "INR" ? 1 : Number.isFinite(invoice.header.exchangeRate) && invoice.header.exchangeRate > 0 ? invoice.header.exchangeRate : 1;
+	const inrEquivalentTotal = fromPaise(Math.round(grandTotalPaise * exchangeRate));
+	const amountReceivedPaise = invoice.payments.reduce((acc, p) => acc + toPaise(Math.max(0, Number.isFinite(p.amount) ? p.amount : 0)), 0);
+	const balancePayablePaise = Math.max(0, grandTotalPaise - amountReceivedPaise);
+	const todayIso = referenceDateIso ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+	let paymentStatus = "unpaid";
+	if (invoice.status === "cancelled") paymentStatus = "cancelled";
+	else if (grandTotalPaise > 0 && amountReceivedPaise >= grandTotalPaise) paymentStatus = "paid";
+	else if (amountReceivedPaise > 0) paymentStatus = "partially_paid";
+	else if (invoice.header.dueDate && invoice.header.dueDate < todayIso && grandTotalPaise > 0) paymentStatus = "overdue";
+	else paymentStatus = "unpaid";
+	const gstSummary = Array.from(summaryBuckets.entries()).sort(([, a], [, b]) => {
+		if (a.taxTreatment === "taxable" && b.taxTreatment !== "taxable") return -1;
+		if (a.taxTreatment !== "taxable" && b.taxTreatment === "taxable") return 1;
+		return a.gstRate - b.gstRate;
+	}).map(([key, b]) => ({
+		key,
+		label: b.label,
+		taxTreatment: b.taxTreatment,
+		gstRate: b.gstRate,
+		taxableValue: fromPaise(b.taxablePaise),
+		cgstRate: b.cgstRate,
+		cgstAmount: fromPaise(b.cgstPaise),
+		sgstRate: b.sgstRate,
+		sgstAmount: fromPaise(b.sgstPaise),
+		utgstRate: b.utgstRate,
+		utgstAmount: fromPaise(b.utgstPaise),
+		igstRate: b.igstRate,
+		igstAmount: fromPaise(b.igstPaise),
+		cessAmount: fromPaise(b.cessPaise),
+		totalTax: fromPaise(b.totalTaxPaise),
+		recipientTaxLiability: fromPaise(b.rcmTaxPaise)
+	}));
+	const amountInWords = amountToCurrencyWords(grandTotal, invoice.header.currency);
+	const inrAmountInWords = amountToCurrencyWords(inrEquivalentTotal, "INR");
+	const statutoryDeclaration = buildStatutoryDeclaration(invoice, {
+		isReverseCharge,
+		isExport,
+		isSez,
+		isLutWithoutTax,
+		isBillOfSupplyLike,
+		isUnregisteredSupplier
+	});
+	return {
+		taxMode,
+		isIntraState,
+		isUtGst,
+		isReverseCharge,
+		isExport,
+		isSez,
+		isLutWithoutTax,
+		isBillOfSupplyLike,
+		isUnregisteredSupplier,
+		lines,
+		charges: calculatedCharges,
+		gstSummary,
+		totalQuantity: Math.round(totalQuantity * 1e3) / 1e3,
+		totalGrossValue: fromPaise(totalGrossPaise),
+		totalItemDiscount: fromPaise(totalItemDiscountPaise),
+		invoiceDiscountAmount: fromPaise(invoiceDiscountPaise),
+		totalDiscount: fromPaise(totalItemDiscountPaise + invoiceDiscountPaise),
+		itemsTaxableValue: fromPaise(itemsTaxablePaise),
+		chargesTaxableValue: fromPaise(chargesTaxablePaise),
+		nonTaxableChargesTotal: fromPaise(nonTaxableChargesPaise),
+		totalTaxableValue: fromPaise(totalTaxablePaise),
+		totalCgst: fromPaise(totalCgstPaise),
+		totalSgst: fromPaise(totalSgstPaise),
+		totalUtgst: fromPaise(totalUtgstPaise),
+		totalIgst: fromPaise(totalIgstPaise),
+		totalCess: fromPaise(totalCessPaise),
+		totalTaxCollectedBySupplier: fromPaise(totalSupplierTaxPaise),
+		totalTaxPayableUnderRcm: fromPaise(totalRcmTaxPaise),
+		subTotalBeforeRoundOff: fromPaise(subTotalBeforeRoundOffPaise),
+		roundOff: fromPaise(roundOffPaise),
+		grandTotal,
+		inrEquivalentTotal,
+		amountReceived: fromPaise(amountReceivedPaise),
+		balancePayable: fromPaise(balancePayablePaise),
+		paymentStatus,
+		amountInWords,
+		inrAmountInWords,
+		statutoryDeclaration
+	};
+}
 // src/components/HeaderCompliancePanels.tsx
 var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 	const { header, transactionCategory, exportDetails, sezDetails, eWayBill, eInvoice } = invoice;
 	const docConfig = DOCUMENT_TYPE_MAP[header.documentType];
 	const catMeta = TRANSACTION_CATEGORY_MAP[transactionCategory];
+	const isUnregisteredSupplier = isSupplierUnregistered(invoice.supplier);
+	const handleSupplierRegStatusChange = (status) => {
+		onUpdate((prev) => ({
+			...prev,
+			supplier: {
+				...prev.supplier,
+				gstRegistrationStatus: status
+			}
+		}));
+	};
 	const isExport = header.documentType === "export_invoice" || transactionCategory === "export_with_igst" || transactionCategory === "export_without_igst_lut";
 	const isSez = header.documentType === "sez_invoice" || transactionCategory === "sez_unit_with_igst" || transactionCategory === "sez_unit_without_igst_lut" || transactionCategory === "sez_dev_with_igst" || transactionCategory === "sez_dev_without_igst_lut";
 	const handleDocTypeChange = (nextType) => {
@@ -20905,6 +21511,49 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 		className: "space-y-6",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/50 p-3.5 space-y-2.5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200",
+						children: "Supplier GST Registration Status"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-[11px] text-slate-500 dark:text-slate-400",
+						children: "Switch to Unregistered Supplier if the seller does not hold a GSTIN (no GST charged)."
+					})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						role: "group",
+						"aria-label": "Supplier GST Registration Status",
+						className: "inline-flex rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 p-0.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							"data-testid": "supplier-status-registered",
+							"aria-pressed": !isUnregisteredSupplier,
+							onClick: () => handleSupplierRegStatusChange("registered"),
+							className: `px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${!isUnregisteredSupplier ? "bg-[#0047AB] text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}`,
+							children: "Registered (With GSTIN)"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							"data-testid": "supplier-status-unregistered",
+							"aria-pressed": isUnregisteredSupplier,
+							onClick: () => handleSupplierRegStatusChange("unregistered"),
+							className: `px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${isUnregisteredSupplier ? "bg-amber-600 text-white" : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}`,
+							children: "Unregistered Supplier (No GSTIN)"
+						})]
+					})]
+				}), isUnregisteredSupplier && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					"data-testid": "unregistered-supplier-banner",
+					className: "rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Unregistered Supplier Mode Active:" }),
+						" Supplier GSTIN & HSN/SAC are optional, all GST/Cess taxes are automatically ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "₹0" }),
+						" (Section 32 of CGST Act), and standard invoices print titled ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "INVOICE" }),
+						" instead of “TAX INVOICE”."
+					]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "space-y-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "grid grid-cols-1 md:grid-cols-2 gap-3.5",
@@ -20926,10 +21575,12 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
 						id: "gst-category-select",
 						label: "GST Transaction Category",
-						required: true,
-						tooltip: catMeta.tooltip,
+						required: !isUnregisteredSupplier,
+						tooltip: isUnregisteredSupplier ? "Disabled in Unregistered Supplier mode because no GST is charged." : catMeta.tooltip,
+						helper: isUnregisteredSupplier ? "Overridden to No GST (Unregistered Supplier)" : void 0,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
 							id: "gst-category-select",
+							disabled: isUnregisteredSupplier,
 							value: transactionCategory,
 							onChange: (e) => handleCategoryChange(e.target.value),
 							className: selectCls,
@@ -20947,9 +21598,14 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 							}, group))
 						})
 					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "rounded-md bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 space-y-1",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+					children: isUnregisteredSupplier ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Document Title:" }),
+						" Standard invoices print as ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "INVOICE" }),
+						" (non-tax documents retain their title)."
+					] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Tax Treatment:" }), " Unregistered supplier cannot collect GST under Section 32 of CGST Act, 2017 (CGST/SGST/IGST/Cess = ₹0)."] })] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Document Rule:" }),
 						" ",
 						docConfig.gstRuleNote
@@ -20957,7 +21613,7 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Tax Treatment:" }),
 						" ",
 						catMeta.tooltip
-					] })]
+					] })] })
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -21072,7 +21728,7 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
 								id: "inv-pos",
 								label: "Place of Supply (State & Code)",
-								required: true,
+								required: !isUnregisteredSupplier,
 								tooltip: "Determines Intra-State (CGST+SGST/UTGST) vs Inter-State (IGST) under Section 10–13 of IGST Act.",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
 									id: "inv-pos",
@@ -21165,11 +21821,12 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 								className: "flex items-center pt-5",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									className: "inline-flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200 cursor-pointer",
+									className: `inline-flex items-center gap-2 text-sm font-semibold ${isUnregisteredSupplier ? "text-slate-400 dark:text-slate-500 cursor-not-allowed" : "text-slate-800 dark:text-slate-200 cursor-pointer"}`,
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 										id: "inv-rcm",
 										type: "checkbox",
-										checked: header.reverseCharge,
+										disabled: isUnregisteredSupplier,
+										checked: !isUnregisteredSupplier && header.reverseCharge,
 										onChange: (e) => onUpdate((p) => ({
 											...p,
 											header: {
@@ -22056,565 +22713,6 @@ var HeaderCompliancePanels = ({ invoice, onUpdate, onGenerateNextNumber }) => {
 		]
 	});
 };
-// src/engine/numberToWords.ts
-var ONES = [
-	"",
-	"One",
-	"Two",
-	"Three",
-	"Four",
-	"Five",
-	"Six",
-	"Seven",
-	"Eight",
-	"Nine",
-	"Ten",
-	"Eleven",
-	"Twelve",
-	"Thirteen",
-	"Fourteen",
-	"Fifteen",
-	"Sixteen",
-	"Seventeen",
-	"Eighteen",
-	"Nineteen"
-];
-var TENS = [
-	"",
-	"",
-	"Twenty",
-	"Thirty",
-	"Forty",
-	"Fifty",
-	"Sixty",
-	"Seventy",
-	"Eighty",
-	"Ninety"
-];
-function twoDigitToWords(n) {
-	if (n === 0) return "";
-	if (n < 20) return ONES[n];
-	const ten = Math.floor(n / 10);
-	const one = n % 10;
-	return one > 0 ? `${TENS[ten]}-${ONES[one]}` : TENS[ten];
-}
-function threeDigitToWords(n) {
-	if (n === 0) return "";
-	const hundred = Math.floor(n / 100);
-	const rem = n % 100;
-	const parts = [];
-	if (hundred > 0) parts.push(`${ONES[hundred]} Hundred`);
-	if (rem > 0) parts.push(twoDigitToWords(rem));
-	return parts.join(" ");
-}
-/**
-* Converts a non-negative integer to words using the Indian numbering system
-* (Crore, Lakh, Thousand, Hundred).
-*/
-function integerToIndianWords(num) {
-	const n = Math.floor(Math.abs(num));
-	if (n === 0) return "Zero";
-	const parts = [];
-	const arab = Math.floor(n / 1e9);
-	const crore = Math.floor(n % 1e9 / 1e7);
-	const lakh = Math.floor(n % 1e7 / 1e5);
-	const thousand = Math.floor(n % 1e5 / 1e3);
-	const rest = n % 1e3;
-	if (arab > 0) parts.push(`${integerToIndianWords(arab)} Hundred Crore`);
-	if (crore > 0) parts.push(`${twoDigitToWords(crore)} Crore`);
-	if (lakh > 0) parts.push(`${twoDigitToWords(lakh)} Lakh`);
-	if (thousand > 0) parts.push(`${twoDigitToWords(thousand)} Thousand`);
-	if (rest > 0) parts.push(threeDigitToWords(rest));
-	return parts.join(" ").trim();
-}
-/**
-* Converts a non-negative integer to words using the International numbering system
-* (Billion, Million, Thousand, Hundred) for foreign currency invoices.
-*/
-function integerToInternationalWords(num) {
-	const n = Math.floor(Math.abs(num));
-	if (n === 0) return "Zero";
-	const parts = [];
-	const billion = Math.floor(n / 1e9);
-	const million = Math.floor(n % 1e9 / 1e6);
-	const thousand = Math.floor(n % 1e6 / 1e3);
-	const rest = n % 1e3;
-	if (billion > 0) parts.push(`${threeDigitToWords(billion)} Billion`);
-	if (million > 0) parts.push(`${threeDigitToWords(million)} Million`);
-	if (thousand > 0) parts.push(`${threeDigitToWords(thousand)} Thousand`);
-	if (rest > 0) parts.push(threeDigitToWords(rest));
-	return parts.join(" ").trim();
-}
-/**
-* Converts a monetary amount (with exact paise/cents precision) to official invoice words.
-* Examples:
-* - 1000, 'INR' -> "Rupees One Thousand Only"
-* - 25000.50, 'INR' -> "Rupees Twenty-Five Thousand and Fifty Paise Only"
-* - 1250.75, 'USD' -> "US Dollars One Thousand Two Hundred Fifty and Seventy-Five Cents Only"
-*/
-function amountToCurrencyWords(amount, currencyCode = "INR") {
-	const currency = CURRENCY_BY_CODE[currencyCode] ?? CURRENCY_BY_CODE.INR;
-	const safe = Number.isFinite(amount) ? amount : 0;
-	const isNegative = safe < 0;
-	const totalMinor = Math.round(Math.abs(safe) * 100);
-	const major = Math.floor(totalMinor / 100);
-	const minor = totalMinor % 100;
-	const majorWords = currency.code === "INR" ? integerToIndianWords(major) : integerToInternationalWords(major);
-	const minorWords = minor > 0 ? twoDigitToWords(minor) : "";
-	const prefix = isNegative ? "Minus " : "";
-	if (major === 0 && minor === 0) return `${currency.majorUnit} Zero Only`;
-	if (major === 0 && minor > 0) return `${prefix}${minorWords} ${currency.minorUnit} Only`;
-	if (minor > 0) return `${prefix}${currency.majorUnit} ${majorWords} and ${minorWords} ${currency.minorUnit} Only`;
-	return `${prefix}${currency.majorUnit} ${majorWords} Only`;
-}
-/**
-* Formats a numeric value using Indian grouping (en-IN) for INR or standard international grouping.
-*/
-function formatNumber(value, currencyCode = "INR", decimals = 2) {
-	const safe = Number.isFinite(value) ? value : 0;
-	const locale = currencyCode === "INR" ? "en-IN" : "en-US";
-	return new Intl.NumberFormat(locale, {
-		minimumFractionDigits: decimals,
-		maximumFractionDigits: decimals
-	}).format(safe);
-}
-function formatCurrency(value, currencyCode = "INR", options) {
-	const currency = CURRENCY_BY_CODE[currencyCode] ?? CURRENCY_BY_CODE.INR;
-	const safe = Number.isFinite(value) ? value : 0;
-	return `${safe < 0 ? "-" : options?.showSign && safe > 0 ? "+" : ""}${options?.forPdf ? currency.pdfSymbol : currency.symbol}${formatNumber(Math.abs(safe), currency.code, 2)}`;
-}
-// src/engine/gstEngine.ts
-/**
-* Converts a monetary amount to integer paise (minor currency units) to avoid
-* IEEE-754 floating-point drift across line items, discounts, and tax splits.
-*/
-function toPaise(amount) {
-	if (!Number.isFinite(amount)) return 0;
-	return Math.round(amount * 100);
-}
-function fromPaise(paise) {
-	return Math.round(paise) / 100;
-}
-/**
-* Computes percentage of an integer paise base with exact half-away-from-zero rounding.
-*/
-function percentOfPaise(basePaise, ratePercent) {
-	if (!Number.isFinite(ratePercent) || ratePercent === 0 || basePaise === 0) return 0;
-	const raw = basePaise * ratePercent / 100;
-	return raw >= 0 ? Math.floor(raw + .5 + 1e-9) : -Math.floor(-raw + .5 + 1e-9);
-}
-/**
-* Distributes an integer paise discount across line items proportionally using
-* the largest-remainder method so sum(shares) === totalDiscountPaise exactly.
-*/
-function distributeDiscountPaise(basesPaise, totalDiscountPaise) {
-	const sumBase = basesPaise.reduce((acc, v) => acc + v, 0);
-	if (sumBase <= 0 || totalDiscountPaise <= 0) return basesPaise.map(() => 0);
-	const cappedDiscount = Math.min(totalDiscountPaise, sumBase);
-	const rawShares = basesPaise.map((b) => b * cappedDiscount / sumBase);
-	const floors = rawShares.map((s) => Math.floor(s));
-	let remainder = cappedDiscount - floors.reduce((a, b) => a + b, 0);
-	const ranked = rawShares.map((s, idx) => ({
-		idx,
-		frac: s - floors[idx]
-	})).sort((a, b) => b.frac - a.frac);
-	for (let i = 0; i < ranked.length && remainder > 0; i++) {
-		floors[ranked[i].idx] += 1;
-		remainder -= 1;
-	}
-	return floors;
-}
-function resolveUtStatus(stateCode) {
-	const info = STATE_BY_CODE[stateCode];
-	return Boolean(info?.isUTWithoutLegislature);
-}
-function buildStatutoryDeclaration(invoice, flags) {
-	const cat = invoice.transactionCategory;
-	const docType = invoice.header.documentType;
-	if (cat === "export_without_igst_lut") {
-		const lut = invoice.exportDetails.lutBondNumber ? `LUT/Bond Ref: ${invoice.exportDetails.lutBondNumber}` : "LUT/Bond Ref: [Enter ARN / LUT Reference]";
-		const fy = invoice.exportDetails.lutFinancialYear ? ` (FY ${invoice.exportDetails.lutFinancialYear})` : "";
-		return `SUPPLY MEANT FOR EXPORT OF ${invoice.exportDetails.exportType.toUpperCase()} UNDER LETTER OF UNDERTAKING (LUT) / BOND WITHOUT PAYMENT OF INTEGRATED TAX (IGST) — Section 16(3)(a) of IGST Act, 2017. ${lut}${fy}.`;
-	}
-	if (cat === "export_with_igst") return `SUPPLY MEANT FOR EXPORT OF ${invoice.exportDetails.exportType.toUpperCase()} ON PAYMENT OF INTEGRATED TAX (IGST) — Section 16(3)(b) of IGST Act, 2017.`;
-	if (cat === "sez_unit_without_igst_lut" || cat === "sez_dev_without_igst_lut") return `SUPPLY MEANT FOR ${cat === "sez_unit_without_igst_lut" ? "SEZ UNIT" : "SEZ DEVELOPER"} FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX — Section 16 of IGST Act, 2017. ${invoice.sezDetails.lutBondNumber ? `LUT/Bond Ref: ${invoice.sezDetails.lutBondNumber}` : "LUT/Bond Ref: [Enter ARN / LUT Reference]"}${invoice.sezDetails.lutFinancialYear ? ` (FY ${invoice.sezDetails.lutFinancialYear})` : ""}.`;
-	if (cat === "sez_unit_with_igst" || cat === "sez_dev_with_igst") return `SUPPLY MEANT FOR ${cat === "sez_unit_with_igst" ? "SEZ UNIT" : "SEZ DEVELOPER"} FOR AUTHORISED OPERATIONS ON PAYMENT OF INTEGRATED TAX (IGST) — Section 16 of IGST Act, 2017.`;
-	if (cat === "composition_supply") return "COMPOSITION TAXABLE PERSON, NOT ELIGIBLE TO COLLECT TAX ON SUPPLIES — Section 10 of CGST Act, 2017.";
-	if (flags.isReverseCharge) return "TAX IS PAYABLE ON REVERSE CHARGE BASIS BY THE RECIPIENT under Section 9(3)/9(4) of CGST Act, 2017 / Section 5(3)/5(4) of IGST Act, 2017. GST is not collected by the supplier on this invoice.";
-	if (cat === "exempt_supply") return "EXEMPT SUPPLY — Exempt from GST under applicable notification (Section 11 of CGST Act / Section 6 of IGST Act).";
-	if (cat === "nil_rated_supply") return "NIL-RATED SUPPLY — Goods/Services taxable at 0% tariff rate under GST.";
-	if (cat === "non_gst_supply") return "NON-GST SUPPLY — Supply outside the scope of Goods and Services Tax (GST).";
-	if (cat === "zero_rated_supply") return "ZERO-RATED SUPPLY under Section 16 of IGST Act, 2017 without payment of tax.";
-	if (docType === "bill_of_supply") return "BILL OF SUPPLY issued under Section 31(3)(c) of CGST Act, 2017. No GST charged on this document.";
-	if (docType === "proforma_invoice") return "PROFORMA INVOICE — Commercial estimate only. This is not a statutory Tax Invoice and cannot be used to claim Input Tax Credit (ITC).";
-	if (docType === "delivery_challan" || docType === "job_work_challan") return "CONSIGNMENT NOT FOR SALE — Movement of goods under Rule 55 of CGST Rules, 2017.";
-	return "";
-}
-function resolveEffectiveLineTreatment(category, lineTreatment, isBillOfSupplyLike) {
-	if (isBillOfSupplyLike) return lineTreatment === "taxable" ? "exempt" : lineTreatment;
-	switch (category) {
-		case "exempt_supply":
-		case "composition_supply": return "exempt";
-		case "nil_rated_supply": return "nil_rated";
-		case "non_gst_supply": return "non_gst";
-		default: return lineTreatment;
-	}
-}
-function calculateInvoice(invoice, referenceDateIso) {
-	const docConfig = DOCUMENT_TYPE_MAP[invoice.header.documentType];
-	const category = invoice.transactionCategory;
-	const isExport = category === "export_with_igst" || category === "export_without_igst_lut";
-	const isSez = category === "sez_unit_with_igst" || category === "sez_unit_without_igst_lut" || category === "sez_dev_with_igst" || category === "sez_dev_without_igst_lut";
-	const isLutWithoutTax = category === "export_without_igst_lut" || category === "sez_unit_without_igst_lut" || category === "sez_dev_without_igst_lut" || category === "zero_rated_supply";
-	const isBillOfSupplyLike = !docConfig.showsTax || category === "composition_supply";
-	const isReverseCharge = !isBillOfSupplyLike && !isLutWithoutTax && (category === "reverse_charge" || invoice.header.reverseCharge);
-	const supplierState = (invoice.supplier.registeredAddress.stateCode || "").trim();
-	const posState = (invoice.header.placeOfSupplyCode || invoice.customer.placeOfSupplyCode || invoice.customer.billingAddress.stateCode || "").trim();
-	let isIntraState = false;
-	if (category === "intra_state") isIntraState = true;
-	else if (category === "inter_state" || isExport || isSez) isIntraState = false;
-	else if (category === "reverse_charge" || category === "other_treatment") isIntraState = Boolean(supplierState && posState && supplierState === posState);
-	else isIntraState = Boolean(supplierState && posState && supplierState === posState);
-	const isUtGst = isIntraState && resolveUtStatus(posState || supplierState);
-	const isNoTaxAtInvoiceLevel = isBillOfSupplyLike || isLutWithoutTax || category === "exempt_supply" || category === "nil_rated_supply" || category === "non_gst_supply";
-	const taxMode = isNoTaxAtInvoiceLevel ? "zero_no_tax" : isIntraState ? isUtGst ? "cgst_utgst" : "cgst_sgst" : "igst";
-	const preLineStats = invoice.items.map((item) => {
-		const qty = Number.isFinite(item.quantity) && item.quantity >= 0 ? item.quantity : 0;
-		const rate = Number.isFinite(item.rate) && item.rate >= 0 ? item.rate : 0;
-		const grossPaise = toPaise(qty * rate);
-		let itemDiscountPaise = 0;
-		if (item.discountMode === "percent") itemDiscountPaise = percentOfPaise(grossPaise, Math.min(100, Math.max(0, Number.isFinite(item.discountPercent) ? item.discountPercent : 0)));
-		else {
-			const fixedPaise = toPaise(Math.max(0, Number.isFinite(item.discountFixed) ? item.discountFixed : 0));
-			itemDiscountPaise = Math.min(grossPaise, fixedPaise);
-		}
-		const netAfterItemDiscountPaise = Math.max(0, grossPaise - itemDiscountPaise);
-		return {
-			item,
-			qty,
-			rate,
-			grossPaise,
-			itemDiscountPaise,
-			netAfterItemDiscountPaise
-		};
-	});
-	const sumAfterItemDiscountPaise = preLineStats.reduce((acc, l) => acc + l.netAfterItemDiscountPaise, 0);
-	let invoiceDiscountPaise = 0;
-	if (invoice.invoiceDiscountMode === "percent") invoiceDiscountPaise = percentOfPaise(sumAfterItemDiscountPaise, Math.min(100, Math.max(0, Number.isFinite(invoice.invoiceDiscountValue) ? invoice.invoiceDiscountValue : 0)));
-	else invoiceDiscountPaise = Math.min(sumAfterItemDiscountPaise, toPaise(Math.max(0, Number.isFinite(invoice.invoiceDiscountValue) ? invoice.invoiceDiscountValue : 0)));
-	const lineInvDiscountShares = distributeDiscountPaise(preLineStats.map((l) => l.netAfterItemDiscountPaise), invoiceDiscountPaise);
-	let totalQuantity = 0;
-	let totalGrossPaise = 0;
-	let totalItemDiscountPaise = 0;
-	let itemsTaxablePaise = 0;
-	let totalCgstPaise = 0;
-	let totalSgstPaise = 0;
-	let totalUtgstPaise = 0;
-	let totalIgstPaise = 0;
-	let totalCessPaise = 0;
-	let totalSupplierTaxPaise = 0;
-	let totalRcmTaxPaise = 0;
-	const summaryBuckets = /* @__PURE__ */ new Map();
-	const addToSummary = (params) => {
-		const key = isLutWithoutTax ? `lut_${params.treatment}_${params.effectiveGstRate}` : `${params.treatment}_${params.effectiveGstRate}`;
-		let label = "";
-		if (isLutWithoutTax) label = "Zero-Rated (LUT/Bond – 0%)";
-		else if (params.treatment === "exempt") label = "Exempt Supply";
-		else if (params.treatment === "nil_rated") label = "Nil-Rated (0%)";
-		else if (params.treatment === "non_gst") label = "Non-GST Supply";
-		else label = `GST ${params.effectiveGstRate}%${isReverseCharge ? " (RCM)" : ""}`;
-		const existing = summaryBuckets.get(key);
-		if (existing) {
-			existing.taxablePaise += params.taxablePaise;
-			existing.cgstPaise += params.cgstPaise;
-			existing.sgstPaise += params.sgstPaise;
-			existing.utgstPaise += params.utgstPaise;
-			existing.igstPaise += params.igstPaise;
-			existing.cessPaise += params.cessPaise;
-			existing.totalTaxPaise += params.totalTaxPaise;
-			existing.rcmTaxPaise += params.rcmTaxPaise;
-		} else summaryBuckets.set(key, {
-			label,
-			taxTreatment: params.treatment,
-			gstRate: params.effectiveGstRate,
-			taxablePaise: params.taxablePaise,
-			cgstRate: params.cgstRate,
-			cgstPaise: params.cgstPaise,
-			sgstRate: params.sgstRate,
-			sgstPaise: params.sgstPaise,
-			utgstRate: params.utgstRate,
-			utgstPaise: params.utgstPaise,
-			igstRate: params.igstRate,
-			igstPaise: params.igstPaise,
-			cessPaise: params.cessPaise,
-			totalTaxPaise: params.totalTaxPaise,
-			rcmTaxPaise: params.rcmTaxPaise
-		});
-	};
-	const lines = preLineStats.map((stat, idx) => {
-		const { item, qty, rate, grossPaise, itemDiscountPaise, netAfterItemDiscountPaise } = stat;
-		const allocatedInvDiscount = lineInvDiscountShares[idx];
-		const taxablePaise = Math.max(0, netAfterItemDiscountPaise - allocatedInvDiscount);
-		const effectiveTreatment = resolveEffectiveLineTreatment(category, item.taxTreatment, isBillOfSupplyLike);
-		const isLineTaxable = !isNoTaxAtInvoiceLevel && effectiveTreatment === "taxable";
-		const rawRate = Math.max(0, Number.isFinite(item.gstRate) ? item.gstRate : 0);
-		const effectiveGstRate = isLineTaxable ? rawRate : 0;
-		let cgstRate = 0;
-		let sgstRate = 0;
-		let utgstRate = 0;
-		let igstRate = 0;
-		let cgstPaise = 0;
-		let sgstPaise = 0;
-		let utgstPaise = 0;
-		let igstPaise = 0;
-		if (isLineTaxable && effectiveGstRate > 0) {
-			if (taxMode === "cgst_sgst") {
-				cgstRate = effectiveGstRate / 2;
-				sgstRate = effectiveGstRate / 2;
-				cgstPaise = percentOfPaise(taxablePaise, cgstRate);
-				sgstPaise = percentOfPaise(taxablePaise, sgstRate);
-			} else if (taxMode === "cgst_utgst") {
-				cgstRate = effectiveGstRate / 2;
-				utgstRate = effectiveGstRate / 2;
-				cgstPaise = percentOfPaise(taxablePaise, cgstRate);
-				utgstPaise = percentOfPaise(taxablePaise, utgstRate);
-			} else if (taxMode === "igst") {
-				igstRate = effectiveGstRate;
-				igstPaise = percentOfPaise(taxablePaise, igstRate);
-			}
-		}
-		const cessRate = isLineTaxable && Number.isFinite(item.cessRate) && item.cessRate > 0 ? item.cessRate : 0;
-		const cessFixedPaise = isLineTaxable && Number.isFinite(item.cessFixedAmount) && item.cessFixedAmount > 0 ? toPaise(item.cessFixedAmount) : 0;
-		const cessPaise = isLineTaxable ? percentOfPaise(taxablePaise, cessRate) + cessFixedPaise : 0;
-		const computedTaxPaise = cgstPaise + sgstPaise + utgstPaise + igstPaise + cessPaise;
-		const supplierCollectedLineTaxPaise = isReverseCharge ? 0 : computedTaxPaise;
-		const rcmLineTaxPaise = isReverseCharge ? computedTaxPaise : 0;
-		const lineTotalPaise = taxablePaise + supplierCollectedLineTaxPaise;
-		totalQuantity += qty;
-		totalGrossPaise += grossPaise;
-		totalItemDiscountPaise += itemDiscountPaise;
-		itemsTaxablePaise += taxablePaise;
-		totalCgstPaise += cgstPaise;
-		totalSgstPaise += sgstPaise;
-		totalUtgstPaise += utgstPaise;
-		totalIgstPaise += igstPaise;
-		totalCessPaise += cessPaise;
-		totalSupplierTaxPaise += supplierCollectedLineTaxPaise;
-		totalRcmTaxPaise += rcmLineTaxPaise;
-		addToSummary({
-			treatment: effectiveTreatment,
-			effectiveGstRate,
-			taxablePaise,
-			cgstRate,
-			cgstPaise,
-			sgstRate,
-			sgstPaise,
-			utgstRate,
-			utgstPaise,
-			igstRate,
-			igstPaise,
-			cessPaise,
-			totalTaxPaise: computedTaxPaise,
-			rcmTaxPaise: rcmLineTaxPaise
-		});
-		return {
-			id: item.id,
-			serial: idx + 1,
-			name: item.name,
-			description: item.description,
-			sku: item.sku,
-			hsnSac: item.hsnSac,
-			quantity: qty,
-			unit: item.unit,
-			rate,
-			grossAmount: fromPaise(grossPaise),
-			discountAmount: fromPaise(itemDiscountPaise),
-			taxableValue: fromPaise(taxablePaise),
-			taxTreatment: effectiveTreatment,
-			effectiveGstRate,
-			cgstRate,
-			cgstAmount: fromPaise(cgstPaise),
-			sgstRate,
-			sgstAmount: fromPaise(sgstPaise),
-			utgstRate,
-			utgstAmount: fromPaise(utgstPaise),
-			igstRate,
-			igstAmount: fromPaise(igstPaise),
-			cessRate,
-			cessAmount: fromPaise(cessPaise),
-			totalTax: fromPaise(computedTaxPaise),
-			recipientTaxLiability: fromPaise(rcmLineTaxPaise),
-			lineTotal: fromPaise(lineTotalPaise)
-		};
-	});
-	let chargesTaxablePaise = 0;
-	let nonTaxableChargesPaise = 0;
-	const calculatedCharges = invoice.charges.map((ch) => {
-		const amountPaise = toPaise(Number.isFinite(ch.amount) ? ch.amount : 0);
-		const isNonTaxableAdj = ch.category === "Non-Taxable Adjustment";
-		const effectiveTreatment = isNonTaxableAdj ? "non_gst" : resolveEffectiveLineTreatment(category, ch.taxTreatment, isBillOfSupplyLike);
-		const isChargeTaxable = !isNoTaxAtInvoiceLevel && effectiveTreatment === "taxable" && amountPaise > 0;
-		const effectiveGstRate = isChargeTaxable ? Math.max(0, Number.isFinite(ch.gstRate) ? ch.gstRate : 0) : 0;
-		let cgstRate = 0;
-		let sgstRate = 0;
-		let utgstRate = 0;
-		let igstRate = 0;
-		let cgstPaise = 0;
-		let sgstPaise = 0;
-		let utgstPaise = 0;
-		let igstPaise = 0;
-		if (isChargeTaxable && effectiveGstRate > 0) {
-			if (taxMode === "cgst_sgst") {
-				cgstRate = effectiveGstRate / 2;
-				sgstRate = effectiveGstRate / 2;
-				cgstPaise = percentOfPaise(amountPaise, cgstRate);
-				sgstPaise = percentOfPaise(amountPaise, sgstRate);
-			} else if (taxMode === "cgst_utgst") {
-				cgstRate = effectiveGstRate / 2;
-				utgstRate = effectiveGstRate / 2;
-				cgstPaise = percentOfPaise(amountPaise, cgstRate);
-				utgstPaise = percentOfPaise(amountPaise, utgstRate);
-			} else if (taxMode === "igst") {
-				igstRate = effectiveGstRate;
-				igstPaise = percentOfPaise(amountPaise, igstRate);
-			}
-		}
-		const computedTaxPaise = cgstPaise + sgstPaise + utgstPaise + igstPaise;
-		const supplierTaxPaise = isReverseCharge ? 0 : computedTaxPaise;
-		const rcmTaxPaise = isReverseCharge ? computedTaxPaise : 0;
-		if (isNonTaxableAdj) nonTaxableChargesPaise += amountPaise;
-		else {
-			chargesTaxablePaise += amountPaise;
-			addToSummary({
-				treatment: effectiveTreatment,
-				effectiveGstRate,
-				taxablePaise: amountPaise,
-				cgstRate,
-				cgstPaise,
-				sgstRate,
-				sgstPaise,
-				utgstRate,
-				utgstPaise,
-				igstRate,
-				igstPaise,
-				cessPaise: 0,
-				totalTaxPaise: computedTaxPaise,
-				rcmTaxPaise
-			});
-		}
-		totalCgstPaise += cgstPaise;
-		totalSgstPaise += sgstPaise;
-		totalUtgstPaise += utgstPaise;
-		totalIgstPaise += igstPaise;
-		totalSupplierTaxPaise += supplierTaxPaise;
-		totalRcmTaxPaise += rcmTaxPaise;
-		return {
-			id: ch.id,
-			label: ch.label || ch.category,
-			category: ch.category,
-			hsnSac: ch.hsnSac,
-			amount: fromPaise(amountPaise),
-			taxTreatment: effectiveTreatment,
-			effectiveGstRate,
-			cgstAmount: fromPaise(cgstPaise),
-			sgstAmount: fromPaise(sgstPaise),
-			utgstAmount: fromPaise(utgstPaise),
-			igstAmount: fromPaise(igstPaise),
-			totalTax: fromPaise(computedTaxPaise),
-			recipientTaxLiability: fromPaise(rcmTaxPaise),
-			total: fromPaise(amountPaise + supplierTaxPaise)
-		};
-	});
-	const totalTaxablePaise = itemsTaxablePaise + chargesTaxablePaise;
-	const subTotalBeforeRoundOffPaise = totalTaxablePaise + nonTaxableChargesPaise + totalSupplierTaxPaise;
-	let grandTotalPaise = subTotalBeforeRoundOffPaise;
-	if (invoice.roundingPolicy === "nearest") grandTotalPaise = Math.round(subTotalBeforeRoundOffPaise / 100) * 100;
-	else if (invoice.roundingPolicy === "up") grandTotalPaise = Math.ceil(subTotalBeforeRoundOffPaise / 100) * 100;
-	else if (invoice.roundingPolicy === "down") grandTotalPaise = Math.floor(subTotalBeforeRoundOffPaise / 100) * 100;
-	const roundOffPaise = grandTotalPaise - subTotalBeforeRoundOffPaise;
-	const grandTotal = fromPaise(grandTotalPaise);
-	const exchangeRate = invoice.header.currency === "INR" ? 1 : Number.isFinite(invoice.header.exchangeRate) && invoice.header.exchangeRate > 0 ? invoice.header.exchangeRate : 1;
-	const inrEquivalentTotal = fromPaise(Math.round(grandTotalPaise * exchangeRate));
-	const amountReceivedPaise = invoice.payments.reduce((acc, p) => acc + toPaise(Math.max(0, Number.isFinite(p.amount) ? p.amount : 0)), 0);
-	const balancePayablePaise = Math.max(0, grandTotalPaise - amountReceivedPaise);
-	const todayIso = referenceDateIso ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-	let paymentStatus = "unpaid";
-	if (invoice.status === "cancelled") paymentStatus = "cancelled";
-	else if (grandTotalPaise > 0 && amountReceivedPaise >= grandTotalPaise) paymentStatus = "paid";
-	else if (amountReceivedPaise > 0) paymentStatus = "partially_paid";
-	else if (invoice.header.dueDate && invoice.header.dueDate < todayIso && grandTotalPaise > 0) paymentStatus = "overdue";
-	else paymentStatus = "unpaid";
-	const gstSummary = Array.from(summaryBuckets.entries()).sort(([, a], [, b]) => {
-		if (a.taxTreatment === "taxable" && b.taxTreatment !== "taxable") return -1;
-		if (a.taxTreatment !== "taxable" && b.taxTreatment === "taxable") return 1;
-		return a.gstRate - b.gstRate;
-	}).map(([key, b]) => ({
-		key,
-		label: b.label,
-		taxTreatment: b.taxTreatment,
-		gstRate: b.gstRate,
-		taxableValue: fromPaise(b.taxablePaise),
-		cgstRate: b.cgstRate,
-		cgstAmount: fromPaise(b.cgstPaise),
-		sgstRate: b.sgstRate,
-		sgstAmount: fromPaise(b.sgstPaise),
-		utgstRate: b.utgstRate,
-		utgstAmount: fromPaise(b.utgstPaise),
-		igstRate: b.igstRate,
-		igstAmount: fromPaise(b.igstPaise),
-		cessAmount: fromPaise(b.cessPaise),
-		totalTax: fromPaise(b.totalTaxPaise),
-		recipientTaxLiability: fromPaise(b.rcmTaxPaise)
-	}));
-	const amountInWords = amountToCurrencyWords(grandTotal, invoice.header.currency);
-	const inrAmountInWords = amountToCurrencyWords(inrEquivalentTotal, "INR");
-	const statutoryDeclaration = buildStatutoryDeclaration(invoice, {
-		isReverseCharge,
-		isExport,
-		isSez,
-		isLutWithoutTax,
-		isBillOfSupplyLike
-	});
-	return {
-		taxMode,
-		isIntraState,
-		isUtGst,
-		isReverseCharge,
-		isExport,
-		isSez,
-		isLutWithoutTax,
-		isBillOfSupplyLike,
-		lines,
-		charges: calculatedCharges,
-		gstSummary,
-		totalQuantity: Math.round(totalQuantity * 1e3) / 1e3,
-		totalGrossValue: fromPaise(totalGrossPaise),
-		totalItemDiscount: fromPaise(totalItemDiscountPaise),
-		invoiceDiscountAmount: fromPaise(invoiceDiscountPaise),
-		totalDiscount: fromPaise(totalItemDiscountPaise + invoiceDiscountPaise),
-		itemsTaxableValue: fromPaise(itemsTaxablePaise),
-		chargesTaxableValue: fromPaise(chargesTaxablePaise),
-		nonTaxableChargesTotal: fromPaise(nonTaxableChargesPaise),
-		totalTaxableValue: fromPaise(totalTaxablePaise),
-		totalCgst: fromPaise(totalCgstPaise),
-		totalSgst: fromPaise(totalSgstPaise),
-		totalUtgst: fromPaise(totalUtgstPaise),
-		totalIgst: fromPaise(totalIgstPaise),
-		totalCess: fromPaise(totalCessPaise),
-		totalTaxCollectedBySupplier: fromPaise(totalSupplierTaxPaise),
-		totalTaxPayableUnderRcm: fromPaise(totalRcmTaxPaise),
-		subTotalBeforeRoundOff: fromPaise(subTotalBeforeRoundOffPaise),
-		roundOff: fromPaise(roundOffPaise),
-		grandTotal,
-		inrEquivalentTotal,
-		amountReceived: fromPaise(amountReceivedPaise),
-		balancePayable: fromPaise(balancePayablePaise),
-		paymentStatus,
-		amountInWords,
-		inrAmountInWords,
-		statutoryDeclaration
-	};
-}
 // src/components/InvoiceDashboard.tsx
 var InvoiceDashboard = ({ invoices, onCreateNew, onViewInvoice, onEditInvoice, onDuplicateInvoice, onIssueAdjustmentNote, onDownloadPdf, onPrintInvoice, onRecordPayment, onMarkPaid, onCancelInvoice, onDeleteInvoice }) => {
 	const [search, setSearch] = (0, import_react.useState)("");
@@ -23013,9 +23111,9 @@ var InvoiceDashboard = ({ invoices, onCreateNew, onViewInvoice, onEditInvoice, o
 											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 												className: "text-xs text-slate-500",
 												children: [
-													DOCUMENT_TYPE_MAP[invoice.header.documentType].label,
-													" ·",
+													calc.isUnregisteredSupplier && invoice.header.documentType === "tax_invoice" ? "Invoice" : DOCUMENT_TYPE_MAP[invoice.header.documentType].label,
 													" ",
+													"· ",
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 														className: "capitalize",
 														children: invoice.status
@@ -23045,7 +23143,10 @@ var InvoiceDashboard = ({ invoices, onCreateNew, onViewInvoice, onEditInvoice, o
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 											className: "py-3 px-4 align-top text-xs text-slate-700 dark:text-slate-300",
-											children: TRANSACTION_CATEGORY_MAP[invoice.transactionCategory].shortLabel
+											children: calc.isUnregisteredSupplier ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-semibold",
+												children: "Unregistered (No GST)"
+											}) : TRANSACTION_CATEGORY_MAP[invoice.transactionCategory].shortLabel
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
 											className: "py-3 px-4 align-top text-right font-mono-num",
@@ -23568,7 +23669,10 @@ var InvoicePreview = ({ invoice, calc, hideWatermarkOverride = false, id = "live
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[0.86em] font-semibold",
 										children: [
-											vis.showGstin && supplier.gstin && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["GSTIN: ", supplier.gstin] }),
+											calc.isUnregisteredSupplier ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												"data-testid": "preview-unregistered-badge",
+												children: "GST Status: Unregistered Supplier (No GSTIN)"
+											}) : vis.showGstin && supplier.gstin && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["GSTIN: ", supplier.gstin] }),
 											vis.showPan && supplier.pan && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["PAN: ", supplier.pan] }),
 											supplier.cin && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["CIN: ", supplier.cin] }),
 											supplier.udyamNumber && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Udyam: ", supplier.udyamNumber] }),
@@ -23588,13 +23692,14 @@ var InvoicePreview = ({ invoice, calc, hideWatermarkOverride = false, id = "live
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: `shrink-0 ${typography.headerAlign === "center" ? "text-center" : "text-right"}`,
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								"data-testid": "preview-document-title",
 								style: {
 									fontWeight: 800,
 									fontSize: `${typography.baseFontSize + 7}px`,
 									letterSpacing: "0.04em",
 									textDecoration: typography.underlineTitle ? "underline" : "none"
 								},
-								children: docConfig.printTitle
+								children: getEffectivePrintTitle(invoice)
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "mt-1.5 space-y-0.5 text-[0.9em] tabular-nums",
 								children: [
@@ -23747,10 +23852,10 @@ var InvoicePreview = ({ invoice, calc, hideWatermarkOverride = false, id = "live
 										className: "flex justify-between items-baseline gap-2",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("dt", {
 											className: "opacity-75 shrink-0 whitespace-nowrap",
-											children: "GST Category:"
+											children: calc.isUnregisteredSupplier ? "Supplier Status:" : "GST Category:"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("dd", {
 											className: "font-semibold text-right break-words",
-											children: catMeta.shortLabel
+											children: calc.isUnregisteredSupplier ? "Unregistered (No GST)" : catMeta.shortLabel
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -24089,7 +24194,7 @@ var InvoicePreview = ({ invoice, calc, hideWatermarkOverride = false, id = "live
 										textAlign: "right",
 										width: "88px"
 									},
-									children: "Taxable"
+									children: calc.isUnregisteredSupplier ? "Net Value" : "Taxable"
 								}),
 								showTaxCols && calc.taxMode === "cgst_sgst" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 									style: {
@@ -24463,7 +24568,7 @@ var InvoicePreview = ({ invoice, calc, hideWatermarkOverride = false, id = "live
 						})]
 					})
 				}),
-				vis.showGstSummary && calc.gstSummary.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				vis.showGstSummary && !calc.isUnregisteredSupplier && calc.gstSummary.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: layout.pageBreakBeforeSummary ? "invoice-page-break" : "",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "text-[0.84em] font-bold uppercase tracking-wider mb-1",
@@ -24777,7 +24882,7 @@ var InvoicePreview = ({ invoice, calc, hideWatermarkOverride = false, id = "live
 									style: { borderBottom: `1px solid ${colors.border}` },
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 										className: "px-3 py-1.5 font-semibold",
-										children: "Taxable Value"
+										children: calc.isUnregisteredSupplier ? "Subtotal" : "Taxable Value"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 										className: "px-3 py-1.5 text-right font-semibold",
 										children: formatCurrency(calc.totalTaxableValue, cur)
@@ -42203,10 +42308,12 @@ function rowsToCsv(headers, rows) {
 function exportInvoiceToExcel(invoice, calc) {
 	const wb = utils.book_new();
 	const docLabel = DOCUMENT_TYPE_MAP[invoice.header.documentType].label;
-	const catLabel = TRANSACTION_CATEGORY_MAP[invoice.transactionCategory].label;
+	const effectiveTitle = getEffectivePrintTitle(invoice);
+	const catLabel = calc.isUnregisteredSupplier ? "Unregistered Supplier (No GST)" : TRANSACTION_CATEGORY_MAP[invoice.transactionCategory].label;
 	const summaryRows = [
 		["JKM EDIT – GST INVOICE WORKBOOK", ""],
 		["Document Type", docLabel],
+		["Effective Print Title", effectiveTitle],
 		["Invoice Number", invoice.header.invoiceNumber],
 		["Invoice Date", invoice.header.invoiceDate],
 		["Due Date", invoice.header.dueDate],
@@ -42219,7 +42326,8 @@ function exportInvoiceToExcel(invoice, calc) {
 		["", ""],
 		["SUPPLIER DETAILS", ""],
 		["Legal Name", invoice.supplier.legalName],
-		["GSTIN", invoice.supplier.gstin],
+		["Supplier GST Status", calc.isUnregisteredSupplier ? "Unregistered (No GSTIN)" : "Registered under GST"],
+		["GSTIN", calc.isUnregisteredSupplier ? "Unregistered / N/A" : invoice.supplier.gstin],
 		["PAN", invoice.supplier.pan],
 		["Address", `${invoice.supplier.registeredAddress.addressLine1}, ${invoice.supplier.registeredAddress.city}, ${invoice.supplier.registeredAddress.state} - ${invoice.supplier.registeredAddress.pinCode}`],
 		["", ""],
@@ -43018,9 +43126,17 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "space-y-3",
-				children: invoice.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: [calc.isUnregisteredSupplier && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Unregistered Supplier Mode:" }),
+						" GST & Cess are automatically calculated as ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "₹0.00" }),
+						" on all items and charges (saved item GST rates remain preserved if you switch back to a GST-registered supplier)."
+					]
+				}), invoice.items.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-md text-sm text-slate-500",
 					children: [
 						"No items added yet. Click ",
@@ -43038,11 +43154,15 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Item #", idx + 1] }), calcLine && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 									className: "font-mono-num text-[#0047AB] dark:text-[#60A5FA]",
 									children: [
-										"· Taxable: ",
+										"· ",
+										calc.isUnregisteredSupplier ? "Amount" : "Taxable",
+										":",
+										" ",
 										formatCurrency(calcLine.taxableValue, cur),
 										" · Line Total:",
 										" ",
-										formatCurrency(calcLine.lineTotal, cur)
+										formatCurrency(calcLine.lineTotal, cur),
+										calc.isUnregisteredSupplier && " (No GST)"
 									]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -43250,6 +43370,7 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 									className: "md:col-span-3",
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
 										id: `item-treat-${item.id}`,
+										disabled: calc.isUnregisteredSupplier,
 										value: item.taxTreatment,
 										onChange: (e) => {
 											const t = e.target.value;
@@ -43287,8 +43408,8 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 										className: "flex gap-1",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
 											id: `item-gst-${item.id}`,
-											disabled: item.taxTreatment !== "taxable",
-											value: allRateOptions.includes(item.gstRate) ? String(item.gstRate) : "custom",
+											disabled: calc.isUnregisteredSupplier || item.taxTreatment !== "taxable",
+											value: calc.isUnregisteredSupplier ? "0" : allRateOptions.includes(item.gstRate) ? String(item.gstRate) : "custom",
 											onChange: (e) => {
 												if (e.target.value !== "custom") updateItem(item.id, { gstRate: Number(e.target.value) });
 											},
@@ -43303,11 +43424,11 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 											type: "number",
 											"aria-label": `Custom GST rate percent for item ${idx + 1}`,
-											disabled: item.taxTreatment !== "taxable",
+											disabled: calc.isUnregisteredSupplier || item.taxTreatment !== "taxable",
 											min: "0",
 											max: "100",
 											step: "0.05",
-											value: item.gstRate,
+											value: calc.isUnregisteredSupplier ? 0 : item.gstRate,
 											onChange: (e) => updateItem(item.id, { gstRate: Math.max(0, Number(e.target.value) || 0) }),
 											className: `${inputCls} w-20 font-mono-num`
 										})]
@@ -43320,10 +43441,10 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 										id: `item-cess-${item.id}`,
 										type: "number",
-										disabled: item.taxTreatment !== "taxable",
+										disabled: calc.isUnregisteredSupplier || item.taxTreatment !== "taxable",
 										min: "0",
 										step: "0.1",
-										value: item.cessRate,
+										value: calc.isUnregisteredSupplier ? 0 : item.cessRate,
 										onChange: (e) => updateItem(item.id, { cessRate: Math.max(0, Number(e.target.value) || 0) }),
 										className: `${inputCls} font-mono-num`
 									})
@@ -43335,10 +43456,10 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 										id: `item-cess-fix-${item.id}`,
 										type: "number",
-										disabled: item.taxTreatment !== "taxable",
+										disabled: calc.isUnregisteredSupplier || item.taxTreatment !== "taxable",
 										min: "0",
 										step: "any",
-										value: item.cessFixedAmount,
+										value: calc.isUnregisteredSupplier ? 0 : item.cessFixedAmount,
 										onChange: (e) => updateItem(item.id, { cessFixedAmount: Math.max(0, Number(e.target.value) || 0) }),
 										className: `${inputCls} font-mono-num`
 									})
@@ -43346,7 +43467,7 @@ var ItemsChargesPaymentsPanel = ({ invoice, calc, products, ratePresets, onUpdat
 							]
 						})]
 					}, item.id);
-				})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "pt-4 border-t border-slate-200 dark:border-slate-700 space-y-4",
@@ -44893,43 +45014,46 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 		else suggestions.push(issue);
 	};
 	const docConfig = DOCUMENT_TYPE_MAP[invoice.header.documentType];
+	const isUnregisteredSupplier = isSupplierUnregistered(invoice.supplier);
 	if (!invoice.supplier.legalName.trim()) push({
 		id: "sup-name",
 		severity: "error",
 		category: "Legal / Mandatory",
 		field: "Supplier Legal Name",
-		message: "Supplier legal business name is required under Rule 46 of CGST Rules."
+		message: isUnregisteredSupplier ? "Supplier / business name is required on the invoice." : "Supplier legal business name is required under Rule 46 of CGST Rules."
 	});
 	if (!invoice.supplier.registeredAddress.addressLine1.trim() || !invoice.supplier.registeredAddress.state) push({
 		id: "sup-addr",
 		severity: "error",
 		category: "Legal / Mandatory",
 		field: "Supplier Address",
-		message: "Supplier registered address and state are mandatory on GST documents."
+		message: isUnregisteredSupplier ? "Supplier address and state are required on the invoice." : "Supplier registered address and state are mandatory on GST documents."
 	});
-	if (invoice.supplier.gstin.trim()) {
-		const res = validateGstinFormat(invoice.supplier.gstin);
-		if (!res.valid) push({
-			id: "sup-gstin-fmt",
+	if (!isUnregisteredSupplier) {
+		if (invoice.supplier.gstin.trim()) {
+			const res = validateGstinFormat(invoice.supplier.gstin);
+			if (!res.valid) push({
+				id: "sup-gstin-fmt",
+				severity: "error",
+				category: "Legal / Mandatory",
+				field: "Supplier GSTIN",
+				message: res.message
+			});
+			else if (res.stateCode && invoice.supplier.registeredAddress.stateCode && res.stateCode !== invoice.supplier.registeredAddress.stateCode) push({
+				id: "sup-gstin-state",
+				severity: "warning",
+				category: "Compliance",
+				field: "Supplier GSTIN / State",
+				message: `Supplier GSTIN state code (${res.stateCode}) does not match selected state code (${invoice.supplier.registeredAddress.stateCode}).`
+			});
+		} else if (docConfig.showsTax && invoice.header.documentType !== "proforma_invoice") push({
+			id: "sup-gstin-missing",
 			severity: "error",
 			category: "Legal / Mandatory",
 			field: "Supplier GSTIN",
-			message: res.message
+			message: "Supplier GSTIN is mandatory for issuing a GST Tax Invoice, Export/SEZ Invoice, or Debit/Credit Note."
 		});
-		else if (res.stateCode && invoice.supplier.registeredAddress.stateCode && res.stateCode !== invoice.supplier.registeredAddress.stateCode) push({
-			id: "sup-gstin-state",
-			severity: "warning",
-			category: "Compliance",
-			field: "Supplier GSTIN / State",
-			message: `Supplier GSTIN state code (${res.stateCode}) does not match selected state code (${invoice.supplier.registeredAddress.stateCode}).`
-		});
-	} else if (docConfig.showsTax && invoice.header.documentType !== "proforma_invoice") push({
-		id: "sup-gstin-missing",
-		severity: "error",
-		category: "Legal / Mandatory",
-		field: "Supplier GSTIN",
-		message: "Supplier GSTIN is mandatory for issuing a GST Tax Invoice, Export/SEZ Invoice, or Debit/Credit Note."
-	});
+	}
 	if (invoice.supplier.pan.trim() && !validatePanFormat(invoice.supplier.pan).valid) push({
 		id: "sup-pan",
 		severity: "warning",
@@ -44960,7 +45084,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 			field: "Customer GSTIN",
 			message: res.message
 		});
-	} else if (invoice.customer.gstRegistrationType === "Regular" || invoice.customer.gstRegistrationType === "SEZ Unit" || invoice.customer.gstRegistrationType === "SEZ Developer") push({
+	} else if (!isUnregisteredSupplier && (invoice.customer.gstRegistrationType === "Regular" || invoice.customer.gstRegistrationType === "SEZ Unit" || invoice.customer.gstRegistrationType === "SEZ Developer")) push({
 		id: "cust-gstin-missing",
 		severity: "error",
 		category: "Legal / Mandatory",
@@ -44975,7 +45099,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 		message: "Consecutive serial invoice number (max 16 chars recommended for GST returns) is mandatory."
 	});
 	else {
-		if (invoice.header.invoiceNumber.length > 16) push({
+		if (!isUnregisteredSupplier && invoice.header.invoiceNumber.length > 16) push({
 			id: "inv-no-len",
 			severity: "warning",
 			category: "Compliance",
@@ -44999,10 +45123,10 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 	});
 	if (!invoice.header.placeOfSupply.trim() && !calc.isExport) push({
 		id: "inv-pos",
-		severity: "error",
-		category: "Legal / Mandatory",
+		severity: isUnregisteredSupplier ? "suggestion" : "error",
+		category: isUnregisteredSupplier ? "Business Preference" : "Legal / Mandatory",
 		field: "Place of Supply",
-		message: "Place of Supply (state and state code) is mandatory to determine CGST/SGST/UTGST vs IGST."
+		message: isUnregisteredSupplier ? "Adding Place of Supply state helps clarify customer delivery location." : "Place of Supply (state and state code) is mandatory to determine CGST/SGST/UTGST vs IGST."
 	});
 	if (docConfig.requiresOriginalRef) {
 		if (!invoice.header.originalInvoiceNumber.trim() || !invoice.header.originalInvoiceDate) push({
@@ -45013,7 +45137,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 			message: `${docConfig.label} requires Original Invoice Number and Original Invoice Date under Section 34 / Rule 53.`
 		});
 	}
-	if (invoice.transactionCategory === "composition_supply" && invoice.header.documentType === "tax_invoice") push({
+	if (!isUnregisteredSupplier && invoice.transactionCategory === "composition_supply" && invoice.header.documentType === "tax_invoice") push({
 		id: "comp-doc",
 		severity: "warning",
 		category: "Compliance",
@@ -45022,7 +45146,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 	});
 	const supStateCode = invoice.supplier.registeredAddress.stateCode;
 	const posCode = invoice.header.placeOfSupplyCode;
-	if (supStateCode && posCode && posCode !== "96") {
+	if (!isUnregisteredSupplier && supStateCode && posCode && posCode !== "96") {
 		if (invoice.transactionCategory === "intra_state" && supStateCode !== posCode) push({
 			id: "state-mismatch-intra",
 			severity: "error",
@@ -45068,7 +45192,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 			field: `Item #${rowNum} Rate`,
 			message: `Line item #${rowNum} rate cannot be negative.`
 		});
-		if (!item.hsnSac.trim() && docConfig.showsTax) push({
+		if (!isUnregisteredSupplier && !item.hsnSac.trim() && docConfig.showsTax) push({
 			id: `item-hsn-${rowNum}`,
 			severity: "warning",
 			category: "Compliance",
@@ -45091,7 +45215,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 			field: "Exchange Rate",
 			message: "Provide a valid INR exchange rate for foreign-currency export invoices."
 		});
-		if (invoice.transactionCategory === "export_without_igst_lut") {
+		if (!isUnregisteredSupplier && invoice.transactionCategory === "export_without_igst_lut") {
 			if (!invoice.exportDetails.lutBondNumber.trim() || !invoice.exportDetails.lutFinancialYear.trim()) push({
 				id: "exp-lut",
 				severity: "error",
@@ -45100,7 +45224,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 				message: "LUT/Bond ARN reference number and Financial Year are required for Export without payment of IGST."
 			});
 		}
-		if (!invoice.exportDetails.iecNumber.trim() && !invoice.supplier.iecNumber.trim()) push({
+		if (!isUnregisteredSupplier && !invoice.exportDetails.iecNumber.trim() && !invoice.supplier.iecNumber.trim()) push({
 			id: "exp-iec",
 			severity: "warning",
 			category: "Compliance",
@@ -45108,7 +45232,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 			message: "Import-Export Code (IEC) is recommended on export invoices for customs clearance."
 		});
 	}
-	if (calc.isSez) {
+	if (!isUnregisteredSupplier && calc.isSez) {
 		if (!invoice.sezDetails.sezGstin.trim() && !invoice.customer.gstin.trim()) push({
 			id: "sez-gstin",
 			severity: "error",
@@ -45139,21 +45263,21 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 		message: "Official GST Invoice Reference Numbers (IRN) are 64-character hexadecimal SHA-256 hashes."
 	});
 	if (docConfig.showsTax && invoice.header.documentType !== "proforma_invoice") {
-		if (!invoice.design.visibility.showGstin) push({
+		if (!isUnregisteredSupplier && !invoice.design.visibility.showGstin) push({
 			id: "vis-gstin",
 			severity: "warning",
 			category: "Legal / Mandatory",
 			field: "Visibility: GSTIN",
 			message: "GSTIN is currently hidden on the invoice template. Showing Supplier GSTIN is legally mandatory on GST invoices."
 		});
-		if (!invoice.design.visibility.showTaxBreakup) push({
+		if (!isUnregisteredSupplier && !invoice.design.visibility.showTaxBreakup) push({
 			id: "vis-tax",
 			severity: "warning",
 			category: "Legal / Mandatory",
 			field: "Visibility: Tax Breakup",
 			message: "Tax breakup columns are hidden. Separate display of CGST/SGST/UTGST/IGST is mandatory under Rule 46."
 		});
-		if (!invoice.design.visibility.showHsnSac) push({
+		if (!isUnregisteredSupplier && !invoice.design.visibility.showHsnSac) push({
 			id: "vis-hsn",
 			severity: "warning",
 			category: "Compliance",
@@ -45165,7 +45289,7 @@ function validateInvoice(invoice, calc, existingInvoiceNumbers = []) {
 			severity: "warning",
 			category: "Compliance",
 			field: "Visibility: Authorised Signatory",
-			message: "Authorised Signatory block is hidden. Physical or digital signature is required on GST invoices."
+			message: "Authorised Signatory block is hidden. Physical or digital signature is required on invoices."
 		});
 	}
 	if (invoice.design.visibility.showBankDetails) {
@@ -45243,7 +45367,8 @@ var CUSTOMER_GST_TYPES = [
 ];
 var SupplierPanel = ({ supplier, suppliers, onChange, onSelectProfile, onSaveProfile, onDeleteProfile, onNotify }) => {
 	const logoInputRef = (0, import_react.useRef)(null);
-	const gstinCheck = supplier.gstin.trim() ? validateGstinFormat(supplier.gstin) : null;
+	const isUnregistered = isSupplierUnregistered(supplier);
+	const gstinCheck = !isUnregistered && supplier.gstin.trim() ? validateGstinFormat(supplier.gstin) : null;
 	const panCheck = supplier.pan.trim() ? validatePanFormat(supplier.pan) : null;
 	const ifscInvalid = supplier.bank.ifsc.trim().length > 0 && !validateIfscFormat(supplier.bank.ifsc);
 	const updateAddr = (patch) => {
@@ -45309,7 +45434,7 @@ var SupplierPanel = ({ supplier, suppliers, onChange, onSelectProfile, onSavePro
 							children: [
 								s.legalName || "Untitled Supplier",
 								" ",
-								s.gstin ? `(${s.gstin})` : ""
+								isSupplierUnregistered(s) ? "(Unregistered)" : s.gstin ? `(${s.gstin})` : ""
 							]
 						}, s.id))]
 					})
@@ -45432,17 +45557,39 @@ var SupplierPanel = ({ supplier, suppliers, onChange, onSelectProfile, onSavePro
 						]
 					})] }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
+						id: "sup-reg-status",
+						label: "GST Registration Status",
+						tooltip: "Select Unregistered if this seller/person does not have a GSTIN and does not charge GST.",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+							id: "sup-reg-status",
+							value: isUnregistered ? "unregistered" : "registered",
+							onChange: (e) => onChange({
+								...supplier,
+								gstRegistrationStatus: e.target.value
+							}),
+							className: selectCls,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+								value: "registered",
+								children: "Registered under GST (With GSTIN)"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+								value: "unregistered",
+								children: "Unregistered Person (No GSTIN)"
+							})]
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
 						id: "sup-gstin",
-						label: "Supplier GSTIN",
-						required: true,
+						label: isUnregistered ? "Supplier GSTIN (Not Applicable)" : "Supplier GSTIN",
+						required: !isUnregistered,
 						tooltip: "15-character GST Identification Number. Validated for structure & mod-36 check digit locally (not verified against official GSTN portal).",
 						error: gstinCheck && !gstinCheck.valid ? gstinCheck.message : void 0,
-						helper: gstinCheck && gstinCheck.valid ? gstinCheck.message : void 0,
+						helper: isUnregistered ? "Unregistered supplier selected — GSTIN is omitted and GST is automatically ₹0 on invoices. Click Save Profile to store this preference." : gstinCheck && gstinCheck.valid ? gstinCheck.message : void 0,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 							id: "sup-gstin",
 							type: "text",
 							maxLength: 15,
-							value: supplier.gstin,
+							disabled: isUnregistered,
+							value: isUnregistered ? "" : supplier.gstin,
 							onChange: (e) => {
 								const val = e.target.value.toUpperCase();
 								const patch = { gstin: val };
@@ -45456,7 +45603,7 @@ var SupplierPanel = ({ supplier, suppliers, onChange, onSelectProfile, onSavePro
 								});
 							},
 							className: `${inputCls} font-mono-num uppercase`,
-							placeholder: "27AABCA8055C1ZY"
+							placeholder: isUnregistered ? "Not required (Unregistered)" : "27AABCA8055C1ZY"
 						})
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
@@ -66207,7 +66354,7 @@ function le() {
 	}, t.allowFsRead = void 0, t.loadImageFile = t.loadFile;
 }(E.API), function(e) {
 	function r() {
-		return (i.html2canvas ? Promise.resolve(i.html2canvas) : __vitePreload(() => import("./html2canvas-GIxpLzYe.js").then((m) => /* @__PURE__ */ __toESM(m.default)), [])).catch(function(t) {
+		return (i.html2canvas ? Promise.resolve(i.html2canvas) : __vitePreload(() => import("./html2canvas-C33PHHmW.js").then((m) => /* @__PURE__ */ __toESM(m.default)), [])).catch(function(t) {
 			return Promise.reject(/* @__PURE__ */ new Error("Could not load html2canvas: " + t));
 		}).then(function(t) {
 			return t.default ? t.default : t;
@@ -67374,7 +67521,7 @@ function le() {
 		ignoreAnimation: !0,
 		ignoreDimensions: !0
 	}, d = this;
-	return (i.canvg ? Promise.resolve(i.canvg) : __vitePreload(() => import("./index.es-CWShiXQp.js"), [])).catch(function(t) {
+	return (i.canvg ? Promise.resolve(i.canvg) : __vitePreload(() => import("./index.es-B5bx_Cz0.js"), [])).catch(function(t) {
 		return Promise.reject(/* @__PURE__ */ new Error("Could not load canvg: " + t));
 	}).then(function(t) {
 		return t.default ? t.default : t;
@@ -72366,7 +72513,8 @@ async function generateInvoicePdf(invoice, calc, options = {
 	].filter(Boolean).join(", ");
 	doc.text(doc.splitTextToSize(supLine, contentW * .58), textStartX, y + 13);
 	const taxIds = [];
-	if (vis.showGstin && invoice.supplier.gstin) taxIds.push(`GSTIN: ${invoice.supplier.gstin}`);
+	if (calc.isUnregisteredSupplier) taxIds.push("GST Status: Unregistered Supplier (No GSTIN)");
+	else if (vis.showGstin && invoice.supplier.gstin) taxIds.push(`GSTIN: ${invoice.supplier.gstin}`);
 	if (vis.showPan && invoice.supplier.pan) taxIds.push(`PAN: ${invoice.supplier.pan}`);
 	if (invoice.supplier.cin) taxIds.push(`CIN: ${invoice.supplier.cin}`);
 	if (invoice.supplier.iecNumber && calc.isExport) taxIds.push(`IEC: ${invoice.supplier.iecNumber}`);
@@ -72376,7 +72524,7 @@ async function generateInvoicePdf(invoice, calc, options = {
 	}
 	doc.setFont("helvetica", "bold");
 	doc.setFontSize(13);
-	doc.text(docConfig.printTitle, pageW - margin - 4, y + 9, { align: "right" });
+	doc.text(getEffectivePrintTitle(invoice), pageW - margin - 4, y + 9, { align: "right" });
 	doc.setFontSize(8.5);
 	doc.text(`No: ${invoice.header.invoiceNumber}`, pageW - margin - 4, y + 15, { align: "right" });
 	doc.setFont("helvetica", "normal");
@@ -72411,7 +72559,7 @@ async function generateInvoicePdf(invoice, calc, options = {
 		invoice.header.placeOfDelivery ? `Delivery: ${invoice.header.placeOfDelivery}` : ""
 	].filter(Boolean).join("\n");
 	const metaPairs = [
-		`GST Category: ${TRANSACTION_CATEGORY_MAP[invoice.transactionCategory].shortLabel}`,
+		calc.isUnregisteredSupplier ? "Supplier Status: Unregistered (No GST)" : `GST Category: ${TRANSACTION_CATEGORY_MAP[invoice.transactionCategory].shortLabel}`,
 		`Place of Supply: ${invoice.header.placeOfSupply} (${invoice.header.placeOfSupplyCode})`,
 		`Reverse Charge: ${calc.isReverseCharge ? "Yes (Recipient Liability)" : "No"}`,
 		invoice.header.poNumber ? `PO No: ${invoice.header.poNumber} ${invoice.header.poDate ? `(${invoice.header.poDate})` : ""}` : "",
@@ -72511,7 +72659,7 @@ async function generateInvoicePdf(invoice, calc, options = {
 	}
 	const itemHead = ["#", "Description of Goods / Services"];
 	if (vis.showHsnSac) itemHead.push("HSN/SAC");
-	itemHead.push("Qty", "Rate", "Disc.", "Taxable");
+	itemHead.push("Qty", "Rate", "Disc.", calc.isUnregisteredSupplier ? "Net Value" : "Taxable");
 	if (vis.showTaxBreakup && calc.taxMode === "cgst_sgst") itemHead.push("CGST", "SGST");
 	else if (vis.showTaxBreakup && calc.taxMode === "cgst_utgst") itemHead.push("CGST", "UTGST");
 	else if (vis.showTaxBreakup && calc.taxMode === "igst") itemHead.push("IGST");
@@ -72582,7 +72730,7 @@ async function generateInvoicePdf(invoice, calc, options = {
 		doc.addPage();
 		y = margin;
 	}
-	if (vis.showGstSummary && calc.gstSummary.length > 0) {
+	if (vis.showGstSummary && !calc.isUnregisteredSupplier && calc.gstSummary.length > 0) {
 		const gstHead = ["GST Rate / Treatment", "Taxable Value"];
 		if (calc.taxMode === "cgst_sgst") gstHead.push("CGST", "SGST");
 		else if (calc.taxMode === "cgst_utgst") gstHead.push("CGST", "UTGST");
@@ -72670,7 +72818,7 @@ async function generateInvoicePdf(invoice, calc, options = {
 		} catch {}
 		leftY += bankBoxH + 3;
 	}
-	const totalsRows = [["Taxable Value", fmt(calc.totalTaxableValue)]];
+	const totalsRows = [[calc.isUnregisteredSupplier ? "Subtotal" : "Taxable Value", fmt(calc.totalTaxableValue)]];
 	if (calc.totalDiscount > 0) totalsRows.unshift(["Total Discount", `-${fmt(calc.totalDiscount)}`]);
 	if (calc.taxMode === "cgst_sgst") totalsRows.push(["CGST", fmt(calc.totalCgst)], ["SGST", fmt(calc.totalSgst)]);
 	else if (calc.taxMode === "cgst_utgst") totalsRows.push(["CGST", fmt(calc.totalCgst)], ["UTGST", fmt(calc.totalUtgst)]);
@@ -73725,7 +73873,9 @@ function App() {
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 											className: "text-slate-500 ml-2 font-mono-num",
 											children: [
-												"Taxable: ",
+												calc.isUnregisteredSupplier ? "Subtotal" : "Taxable",
+												":",
+												" ",
 												formatCurrency(calc.totalTaxableValue, currentInvoice.header.currency),
 												" ·",
 												" ",
@@ -73900,27 +74050,5 @@ function App() {
 export { __commonJSMin as n, __toESM as r, _typeof as t };
 
 </script>
-  <script>
-  (function () {
-      // Delayed Google Analytics (loads on interaction or after 3.5s)
-      let gaLoaded = false;
-      function loadGA() {
-          if (gaLoaded) return;
-          gaLoaded = true;
-          const s = document.createElement('script');
-          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-MGWM57WKH7';
-          s.async = true;
-          document.head.appendChild(s);
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){ window.dataLayer.push(arguments); }
-          gtag('js', new Date());
-          gtag('config', 'G-MGWM57WKH7');
-      }
-      ['scroll', 'mousemove', 'touchstart', 'keydown'].forEach((evt) => {
-          window.addEventListener(evt, loadGA, { once: true, passive: true });
-      });
-      setTimeout(loadGA, 3500);
-  })();
-  </script>
   </body>
 </html>
